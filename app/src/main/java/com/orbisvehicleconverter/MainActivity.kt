@@ -697,6 +697,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
                     report.text = result
+                    renderVehicleCards(discoveredGroups)
                     setBusy(false)
                 }
             }
@@ -709,6 +710,7 @@ class MainActivity : Activity() {
         setBusy(true)
         report.text = "جارٍ استخراج $name إلى المجلد المحدد..."
         scanExecutor.execute {
+            var discoveredGroups: List<VehicleAssetDiscovery.VehicleGroup> = emptyList()
             val result = try {
                 val input = contentResolver.openInputStream(zipUri)
                     ?: throw IllegalArgumentException("Could not open the selected ZIP archive.")
@@ -726,6 +728,7 @@ class MainActivity : Activity() {
                         appendLine("الحجم بعد الاستخراج: ${extracted.expandedBytes} bytes")
                         appendLine()
                         val discovery = VehicleAssetDiscovery.discover(extracted.extractedFiles)
+                        discoveredGroups = discovery.groups
                         appendLine("اكتمل فك الضغط والبحث التلقائي عن ملفات السيارة")
                         appendLine("الملفات المستخرجة: ${extracted.fileCount}")
                         appendLine("المجلدات: ${extracted.directoryCount}")
