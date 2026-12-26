@@ -54,8 +54,6 @@ data class VehicleArchiveReport(
 
 object VehicleArchiveInspector {
     private const val MAX_ENTRIES = 5_000
-    private const val MAX_ENTRY_BYTES = 32L * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
 
     fun inspectZip(input: InputStream): VehicleArchiveReport {
         val models = mutableListOf<String>()
@@ -85,12 +83,6 @@ object VehicleArchiveInspector {
                         if (count < 0) break
                         entryBytes += count
                         total += count
-                        if (entryBytes > MAX_ENTRY_BYTES) {
-                            throw IllegalArgumentException("Entry exceeds 32 MiB limit: $name")
-                        }
-                        if (total > MAX_TOTAL_BYTES) {
-                            throw IllegalArgumentException("Expanded archive exceeds 128 MiB scan limit.")
-                        }
                     }
                     when (name.substringAfterLast('.', "").lowercase()) {
                         "yft", "ydr", "ydd" -> models.add(name)
