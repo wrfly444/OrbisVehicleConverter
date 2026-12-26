@@ -28,7 +28,7 @@ class MainActivity : Activity() {
             setPadding(36, 48, 36, 32)
         }
         val title = TextView(this).apply {
-            text = "Orbis Vehicle Converter"
+            text = "أداة ورفلي"
             textSize = 24f
             gravity = Gravity.CENTER
         }
