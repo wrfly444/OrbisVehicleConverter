@@ -15,8 +15,6 @@ data class VehicleArchiveExtractionResult(
 
 object VehicleArchiveExtractor {
     private const val MAX_ENTRIES = 5_000
-    private const val MAX_ENTRY_BYTES = 32L * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
 
     /**
      * Extracts a ZIP into a caller-provided, app-controlled directory.
@@ -72,12 +70,6 @@ object VehicleArchiveExtractor {
                                 if (count < 0) break
                                 entryBytes += count
                                 total += count
-                                require(entryBytes <= MAX_ENTRY_BYTES) {
-                                    "Entry exceeds 32 MiB extraction limit: $normalized"
-                                }
-                                require(total <= MAX_TOTAL_BYTES) {
-                                    "Expanded archive exceeds 128 MiB extraction limit."
-                                }
                                 sink.write(buffer, 0, count)
                             }
                         }
