@@ -63,6 +63,8 @@ object YftInspector {
         val availableBytes: Int?,
         val requiredBytes: Long,
         val dataValid: Boolean,
+        val maximumIndex: Int?,
+        val invalidIndexCount: Long,
         val valid: Boolean
     )
 
@@ -307,7 +309,7 @@ object YftInspector {
                                     val indexBufferValid = indexResolved != null
                                     val label = "$level model #${index + 1} geometry #${geometryIndex + 1}"
                                     val vertexInfo = if (vertexBufferValid) inspectVertexBuffer(pointers, vertexBufferAddress, verticesCount.toLong(), warnings, "$label vertex buffer") else null
-                                    val indexInfo = if (indexBufferValid) inspectIndexBuffer(pointers, indexBufferAddress, indicesCount, warnings, "$label index buffer") else null
+                                    val indexInfo = if (indexBufferValid) inspectIndexBuffer(pointers, indexBufferAddress, indicesCount, verticesCount, warnings, "$label index buffer") else null
                                     val geometryValid =
                                         (verticesCount == 0 || (vertexBufferValid && vertexInfo?.valid == true)) &&
                                         (indicesCount == 0L || (indexBufferValid && indexInfo?.valid == true))
@@ -373,6 +375,7 @@ object YftInspector {
         pointers: Rsc7PointerReader,
         address: Long,
         expectedIndices: Long,
+        expectedVertices: Int,
         warnings: MutableList<String>,
         label: String
     ): IndexBufferInfo? {
@@ -386,12 +389,24 @@ object YftInspector {
         val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, 0)
         val available = if (dataResolved == null) null else pointers.availableBytes(dataAddress)
         val dataValid = required == 0L || (available != null && required <= available.toLong())
-        val valid = count <= MAX_BUFFER_ELEMENTS && count == expectedIndices && dataValid
-        if (!valid) warnings.add("$label has invalid count or its 16-bit index data is outside the declared segments.")
+        var maximumIndex: Int? = null
+        var invalidIndexCount = 0L
+        if (count <= MAX_BUFFER_ELEMENTS && dataValid && count > 0L) {
+            val payload = pointers.resolve(dataAddress, required.toInt())?.bytes
+            if (payload != null) {
+                repeat(count.toInt()) { index ->
+                    val value = u16(payload, index * 2)
+                    maximumIndex = maxOf(maximumIndex ?: 0, value)
+                    if (value >= expectedVertices) invalidIndexCount++
+                }
+            }
+        }
+        val valid = count <= MAX_BUFFER_ELEMENTS && count == expectedIndices &&
+            dataValid && invalidIndexCount == 0L
+        if (!valid) warnings.add("$label has invalid count, out-of-range vertex indices, or index data outside the declared segments.")
         return IndexBufferInfo(
             address, count, dataAddress, dataResolved?.segment?.name, dataResolved?.offset,
-            available,
-            required, dataValid, valid
+            available, required, dataValid, maximumIndex, invalidIndexCount, valid
         )
     }
 
