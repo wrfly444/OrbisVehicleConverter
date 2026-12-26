@@ -21,7 +21,7 @@ class VehicleArchiveInspectorTest {
         return output.toByteArray()
     }
 
-    @Test fun inventoriesVehicleAssetsInZip() {
+    @Test fun inventoriesVehicleAssetsInZipAndFormatsRealCounts() {
         val archive = zipOf(
             "car/adder.yft" to byteArrayOf(1, 2),
             "car/adder_hi.yft" to byteArrayOf(3),
@@ -30,14 +30,29 @@ class VehicleArchiveInspectorTest {
         )
         val report = VehicleArchiveInspector.inspectZip(ByteArrayInputStream(archive))
         assertEquals(4, report.entryCount)
+        assertEquals(7L, report.expandedBytes)
         assertEquals(2, report.modelFiles.size)
         assertEquals(1, report.textureFiles.size)
         assertEquals(1, report.metaFiles.size)
-        assertTrue(report.format().contains("no PC-to-PS4 conversion"))
+        val formatted = report.format()
+        assertTrue(formatted.contains("Vehicle model files (.yft/.ydr): 2"))
+        assertTrue(formatted.contains("Texture files (.ytd): 1"))
+        assertTrue(formatted.contains("Metadata files: 1"))
+        assertTrue(formatted.contains("no PS4 DLC.RPF was created"))
     }
 
     @Test fun rejectsZipSlipPaths() {
         val archive = zipOf("../outside.yft" to byteArrayOf(1))
+        try {
+            VehicleArchiveInspector.inspectZip(ByteArrayInputStream(archive))
+            throw AssertionError("Expected unsafe path rejection")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("Unsafe archive path"))
+        }
+    }
+
+    @Test fun rejectsWindowsStyleTraversalPaths() {
+        val archive = zipOf("folder\\..\\outside.yft" to byteArrayOf(1))
         try {
             VehicleArchiveInspector.inspectZip(ByteArrayInputStream(archive))
             throw AssertionError("Expected unsafe path rejection")
