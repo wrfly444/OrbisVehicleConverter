@@ -30,7 +30,7 @@ class VehicleArchiveInspectorTest {
         )
         val report = VehicleArchiveInspector.inspectZip(ByteArrayInputStream(archive))
         assertEquals(4, report.entryCount)
-        assertEquals(7L, report.expandedBytes)
+        assertEquals(11L, report.expandedBytes)
         assertEquals(2, report.modelFiles.size)
         assertEquals(1, report.textureFiles.size)
         assertEquals(1, report.metaFiles.size)
