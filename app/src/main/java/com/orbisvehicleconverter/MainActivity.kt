@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -383,6 +385,7 @@ class MainActivity : Activity() {
                         }
                         appendLine()
                         appendLine("تم الاكتشاف والتجميع.")
+                        append(inspectExtractedAssets(folderUri, extracted.extractedFiles))
                         appendLine()
                         appendLine("المحرك المستهدف: ${OrbxEngineProfile.V1_4.label}")
                         appendLine("توافق إصدار اللعبة 1.56: ${OrbxEngineProfile.V1_4.supportsGameUpdate("1.56")}")
@@ -401,6 +404,98 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+
+    /**
+     * Reads a small, bounded sample of extracted game resources through SAF and
+     * runs the existing read-only parsers. This is inspection, not conversion.
+     */
+    private fun inspectExtractedAssets(folderUri: Uri, paths: List<String>): String {
+        val candidates = paths.filter {
+            it.substringAfterLast('.', "").lowercase() in setOf("yft", "ytd", "ydr", "ydd", "ybn", "otd")
+        }.take(12)
+        if (candidates.isEmpty()) return "\\nلم يتم العثور على ملفات موارد قابلة للفحص البنيوي."
+
+        return buildString {
+            appendLine()
+            appendLine()
+            appendLine("فحص بنية عينات ملفات المركبات (قراءة فقط)")
+            var totalRead = 0L
+            var inspected = 0
+            for (path in candidates) {
+                if (totalRead >= 64L * 1024 * 1024) {
+                    appendLine("توقف الفحص عند حد 64 MiB الإجمالي.")
+                    break
+                }
+                val uri = findExtractedDocument(folderUri, path)
+                if (uri == null) {
+                    appendLine()
+                    appendLine(path)
+                    appendLine("  تعذر العثور على الملف داخل المجلد المحدد.")
+                    continue
+                }
+                try {
+                    val output = ByteArrayOutputStream()
+                    var fileBytes = 0L
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            fileBytes += count
+                            if (fileBytes > 32L * 1024 * 1024 ||
+                                totalRead + fileBytes > 64L * 1024 * 1024
+                            ) {
+                                throw IllegalArgumentException("تجاوز حد الفحص المسموح.")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                    } ?: throw IllegalArgumentException("تعذر فتح الملف.")
+                    totalRead += fileBytes
+                    appendLine()
+                    appendLine("$path (${fileBytes} bytes)")
+                    appendLine(AssetInspector.inspect(output.toByteArray(), path).take(1600))
+                    inspected++
+                } catch (failure: Exception) {
+                    appendLine()
+                    appendLine(path)
+                    appendLine("  تعذر فحص البنية: ${failure.message ?: failure.javaClass.simpleName}")
+                }
+            }
+            appendLine()
+            appendLine("ملفات موارد فُحصت بنيوياً: $inspected من أصل ${candidates.size} مرشحة.")
+            appendLine("هذا الفحص لا يحوّل ملفات PC إلى موارد PS4.")
+        }
+    }
+
+    private fun findExtractedDocument(treeUri: Uri, relativePath: String): Uri? {
+        var parentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val segments = relativePath.replace('\\\\', '/').split('/').filter { it.isNotEmpty() }
+        for (segment in segments) {
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+            var foundId: String? = null
+            contentResolver.query(
+                childrenUri,
+                arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                val idColumn = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
+                val nameColumn = cursor.getColumnIndex(Document.COLUMN_DISPLAY_NAME)
+                if (idColumn >= 0 && nameColumn >= 0) {
+                    while (cursor.moveToNext()) {
+                        if (cursor.getString(nameColumn) == segment) {
+                            foundId = cursor.getString(idColumn)
+                            break
+                        }
+                    }
+                }
+            }
+            parentId = foundId ?: return null
+        }
+        return DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
     }
 
     private fun inspectSelectedFile(uri: Uri, name: String): String {
