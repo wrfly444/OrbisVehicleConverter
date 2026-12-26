@@ -28,8 +28,10 @@ data class VehicleArchiveReport(
         val discovery = VehicleAssetDiscovery.discover(modelFiles + textureFiles + metaFiles + otherFiles)
         appendLine("Automatically grouped vehicle packages: ${discovery.groups.size}")
         discovery.groups.take(40).forEach { group ->
+            val assessment = VehiclePackageAssessment.evaluate(group)
             appendLine()
             appendLine("Package: ${group.key} (priority ${group.score})")
+            appendLine("  Assessment: ${assessment.label}")
             appendLine("  Models: ${group.models.size}")
             group.models.take(12).forEach { appendLine("    $it") }
             appendLine("  Textures: ${group.textures.size}")
@@ -38,11 +40,12 @@ data class VehicleArchiveReport(
             group.metadata.take(8).forEach { appendLine("    $it") }
             appendLine("  Supporting assets: ${group.supporting.size}")
             group.supporting.take(8).forEach { appendLine("    $it") }
+            assessment.recommendations.forEach { appendLine("  Next: $it") }
         }
-        if (discovery.unsupportedArchives.isNotEmpty()) {
+        if (discovery.nestedArchives.isNotEmpty()) {
             appendLine()
-            appendLine("Nested RAR/7Z archives need a dedicated extractor:")
-            discovery.unsupportedArchives.take(20).forEach { appendLine("  $it") }
+            appendLine("Nested archives detected (not extracted automatically):")
+            discovery.nestedArchives.take(20).forEach { appendLine("  $it") }
         }
         appendLine()
         append("Discovery only: the app identifies and groups likely vehicle assets. PC-to-PS4 conversion and DLC.RPF building are not implemented yet; no PS4 DLC.RPF was created.")
