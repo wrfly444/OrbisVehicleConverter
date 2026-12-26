@@ -326,7 +326,10 @@ class MainActivity : Activity() {
                             discovery.ungrouped.take(30).forEach { appendLine("  $it") }
                         }
                         appendLine()
-                        appendLine("تم الاكتشاف والتجميع.")\n                        appendLine()\n                        appendLine("محرك خارجي قيد الدمج: GTAV Menu (ترخيص MIT).")\n                        appendLine("تنبيه التوافق: المصدر يدعم CUSA00411 / 01.57، بينما هدف الأداة CUSA00419 / 01.56؛ لذلك لم يتم تشغيل محوّله على هذه النسخة.")\n                        append("التحويل الفعلي وبناء DLC.RPF ما زالا قيد التطوير.")
+                        appendLine("تم الاكتشاف والتجميع.")
+                        appendLine()
+                        appendLine("محرك خارجي قيد الدمج: GTAV Menu (ترخيص MIT).")
+                        appendLine("تنبيه التوافق: المصدر يدعم CUSA00411 / 01.57، بينما هدف الأداة CUSA00419 / 01.56؛ لذلك لم يتم تشغيل محوّله على هذه النسخة.")\n                        append("التحويل الفعلي وبناء DLC.RPF ما زالا قيد التطوير.")
                     }
                 }
             } catch (e: Exception) {
