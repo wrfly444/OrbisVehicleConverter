@@ -3,11 +3,14 @@ package com.orbisvehicleconverter
 import android.app.Activity
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.widget.FrameLayout
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
@@ -21,6 +24,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.view.Gravity
 import android.view.View
+import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -216,7 +220,7 @@ class MainActivity : Activity() {
         page.addView(footer)
 
         val content = ScrollView(this).apply {
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
             isFillViewport = true
             addView(page)
         }
@@ -340,43 +344,102 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Offline pixel-art garage backdrop. */
+    /** Animated pixel-art garage backdrop with drifting particles and a moving scan beam. */
     private inner class PixelBackdrop(context: android.content.Context) : View(context) {
-        private val gridPaint = Paint().apply { color = Color.rgb(18, 48, 30); strokeWidth = dp(1).toFloat() }
-        private val artPaint = Paint().apply { style = Paint.Style.FILL }
-        private val car = arrayOf(
-            "......GGGG..........",
-            "....GGGGGGGG........",
-            "...GGGGGGGGGGG......",
-            "..BBBBBBBBBBBBBBB...",
-            ".BBBBBBBBBBBBBBBBBB.",
-            "BBBBBBBBBBBBBBBBBBBB",
-            "BBBBB..BBBB..BBBBBBB",
-            ".WWWW..WWWW..WWWW...."
-        )
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val step = dp(24).toFloat()
-            var x = 0f
-            while (x < width) { canvas.drawLine(x, 0f, x, height.toFloat(), gridPaint); x += step }
-            var y = 0f
-            while (y < height) { canvas.drawLine(0f, y, width.toFloat(), y, gridPaint); y += step }
-            val unit = dp(5).toFloat()
-            val left = width - dp(132).toFloat()
-            val top = height * 0.76f
-            car.forEachIndexed { row, line ->
-                line.forEachIndexed { col, pixel ->
-                    artPaint.color = when (pixel) {
-                        'B' -> Color.rgb(23, 91, 48)
-                        'G' -> Color.rgb(51, 178, 91)
-                        'W' -> Color.rgb(5, 15, 9)
-                        else -> Color.TRANSPARENT
-                    }
-                    if (pixel != '.') canvas.drawRect(left + col * unit, top + row * unit, left + (col + 1) * unit, top + (row + 1) * unit, artPaint)
-                }
+        private var phase = 0f
+        private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(20, 62, 37)
+            strokeWidth = dp(1).toFloat()
+        }
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val pixelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 11000L
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                phase = it.animatedValue as Float
+                invalidate()
             }
         }
+        private val particles = Array(22) { i ->
+            floatArrayOf(((i * 47) % 101) / 100f, ((i * 73 + 19) % 97) / 100f, 1f + (i % 3))
+        }
+
+        init { animator.start() }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+
+            backgroundPaint.shader = LinearGradient(
+                0f, 0f, w, h,
+                intArrayOf(Color.rgb(4, 14, 9), Color.rgb(8, 29, 17), Color.rgb(3, 12, 8)),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, 0f, w, h, backgroundPaint)
+            backgroundPaint.shader = null
+
+            val step = dp(28).toFloat()
+            val offset = phase * step
+            var x = -step + offset
+            while (x < w + step) {
+                canvas.drawLine(x, 0f, x, h, gridPaint)
+                x += step
+            }
+            var y = -step + offset
+            while (y < h + step) {
+                canvas.drawLine(0f, y, w, y, gridPaint)
+                y += step
+            }
+
+            // Soft moving green glow behind the interface.
+            val glowX = w * (0.18f + 0.64f * phase)
+            val glowY = h * (0.22f + 0.12f * kotlin.math.sin(phase * Math.PI * 2).toFloat())
+            glowPaint.shader = android.graphics.RadialGradient(
+                glowX, glowY, dp(190).toFloat(),
+                intArrayOf(Color.argb(42, 42, 220, 105), Color.argb(0, 20, 110, 55)),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(glowX, glowY, dp(190).toFloat(), glowPaint)
+            glowPaint.shader = null
+
+            // Tiny pixel particles drift upward at different speeds.
+            particles.forEachIndexed { index, p ->
+                val px = p[0] * w + kotlin.math.sin((phase * 6.28f + index) * 1.7f) * dp(12)
+                val py = ((p[1] - phase * (0.18f + (index % 4) * 0.035f) + 1.2f) % 1f) * h
+                val alpha = (65 + 70 * (0.5 + 0.5 * kotlin.math.sin(phase * 6.28f + index))).toInt()
+                pixelPaint.color = Color.argb(alpha, 70, 230, 125)
+                val size = dp(p[2].toInt() + 1).toFloat()
+                canvas.drawRect(px, py, px + size, py + size, pixelPaint)
+            }
+
+            // A thin scan beam travels through the garage background.
+            val beamY = (phase * 1.35f % 1.2f) * h - h * 0.1f
+            beamPaint.shader = LinearGradient(
+                0f, beamY - dp(18), 0f, beamY + dp(18),
+                intArrayOf(Color.TRANSPARENT, Color.argb(34, 67, 220, 119), Color.TRANSPARENT),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, beamY - dp(18), w, beamY + dp(18), beamPaint)
+            beamPaint.shader = null
+        }
+
+        override fun onDetachedFromWindow() {
+            animator.cancel()
+            super.onDetachedFromWindow()
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            if (!animator.isStarted) animator.start()
+        }
     }
+
     private fun pixelMark(): View = object : View(this) {
         private val pixelPaint = Paint().apply { style = Paint.Style.FILL }
         private val pixels = arrayOf(
