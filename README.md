@@ -8,6 +8,8 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - Structural listing of unencrypted RPF7 TOC entries (directories, binary entries and resource entries).
 - Name-table decoding and basic directory-range checks.
 - Safe extraction of unencrypted binary entries, including raw DEFLATE payloads, capped at 128 MiB.
+- Bounded recursive indexing of nested RPF7 archives (up to five levels).
+- Bounded raw-byte extraction for resource entries; this does not decode YFT/YTD.
 - Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
 - Unit tests for a synthetic RPF7 archive, malformed headers, encrypted-table rejection and META field scanning.
 - GitHub Actions workflow for unit tests and a debug APK build.
