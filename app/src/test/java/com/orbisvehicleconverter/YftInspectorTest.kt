@@ -50,21 +50,21 @@ class YftInspectorTest {
         putU16(system, 0x480 + 0x60, 8)
         // VertexBuffer headers, IndexBuffer headers and a shared Float3 position declaration.
         putU16(system, 0x548, 12)
-        putU64(system, 0x550, 0x50000700L)
+        putU64(system, 0x550, 0x50000800L)
         putU32(system, 0x558, 4)
         putU64(system, 0x570, 0x500005C0L)
         putU32(system, 0x588, 6)
-        putU64(system, 0x590, 0x50000720L)
+        putU64(system, 0x590, 0x50000840L)
         putU32(system, 0x5C0, 1)
         putU16(system, 0x5C4, 12)
         system[0x5C6] = 1
         system[0x5C8] = 6
         putU16(system, 0x608, 12)
-        putU64(system, 0x610, 0x50000740L)
+        putU64(system, 0x610, 0x50000860L)
         putU32(system, 0x618, 8)
         putU64(system, 0x630, 0x500005C0L)
         putU32(system, 0x648, 12)
-        putU64(system, 0x650, 0x50000760L)
+        putU64(system, 0x650, 0x500008C0L)
         if (withExtra) {
             putU64(system, 0x38, 0x50000120L)
             putU32(system, 0x48, 1)
