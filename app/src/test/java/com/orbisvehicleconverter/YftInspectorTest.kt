@@ -15,16 +15,30 @@ class YftInspectorTest {
         repeat(8) { data[offset + it] = (value ushr (8 * it)).toByte() }
     }
 
+    private fun putU16(data: ByteArray, offset: Int, value: Int) {
+        data[offset] = value.toByte()
+        data[offset + 1] = (value ushr 8).toByte()
+    }
+
     private fun putF32(data: ByteArray, offset: Int, value: Float) =
         putU32(data, offset, java.lang.Float.floatToRawIntBits(value))
 
     private fun sampleYft(version: Int = 162, withExtra: Boolean = false): ByteArray {
-        val system = ByteArray(512)
+        val system = ByteArray(2048)
         putF32(system, 0x20, 1f)
         putF32(system, 0x24, 2f)
         putF32(system, 0x28, 3f)
         putF32(system, 0x2C, 8.5f)
         putU64(system, 0x30, 0x50000180L)
+        // Minimal synthetic FragDrawable with one High LOD, one model, two geometry pointers.
+        putU64(system, 0x180 + 0x50, 0x50000300L)
+        putU64(system, 0x300, 0x50000320L)
+        putU16(system, 0x308, 1)
+        putU64(system, 0x320, 0x50000360L)
+        putU64(system, 0x368, 0x50000380L)
+        putU16(system, 0x370, 2)
+        putU64(system, 0x380, 0x50000400L)
+        putU64(system, 0x388, 0x50000420L)
         if (withExtra) {
             putU64(system, 0x38, 0x50000120L)
             putU32(system, 0x48, 1)
@@ -41,7 +55,7 @@ class YftInspectorTest {
         return ByteArray(16 + length).also {
             "RSC7".toByteArray().copyInto(it, 0)
             putU32(it, 4, version)
-            putU32(it, 8, 0x08000000)
+            putU32(it, 8, 0x02000000)
             putU32(it, 12, 0)
             compressed.copyInto(it, 16, 0, length)
         }
@@ -62,6 +76,17 @@ class YftInspectorTest {
         assertTrue(report.extraDrawables.isEmpty())
     }
 
+
+
+    @Test fun readsDrawableLodModelAndGeometryPointerCounts() {
+        val report = YftInspector.inspect(sampleYft())
+        val high = report.drawable!!.lods.single()
+        assertEquals("High", high.level)
+        assertEquals(1, high.modelCount)
+        assertEquals(2, high.geometryCount)
+        assertTrue(high.valid)
+        assertTrue(report.drawable.warnings.isEmpty())
+    }
 
     @Test fun validatesAndReportsExtraDrawablePointers() {
         val report = YftInspector.inspect(sampleYft(withExtra = true))
