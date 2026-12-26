@@ -32,4 +32,16 @@ class VehiclePackageAssessmentTest {
         assertTrue(assessment.recommendations.any { it.contains("موديل") })
         assertTrue(assessment.recommendations.any { it.contains("خامة") })
     }
+    @Test fun neverMarksDiscoveredPcAssetsAsOrbxPackageReady() {
+        val group = VehicleAssetDiscovery.discover(
+            listOf("cars/sultan.yft", "cars/sultan.ytd", "cars/vehicles.meta")
+        ).groups.first()
+
+        val assessment = VehiclePackageAssessment.evaluate(group)
+
+        assertEquals("فحص أولي فقط", assessment.conversionStage)
+        assertFalse(assessment.canBuildOrbxPackage)
+        assertTrue(assessment.recommendations.any { it.contains("DLC/RPF") })
+    }
+
 }
