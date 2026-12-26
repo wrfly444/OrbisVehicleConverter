@@ -84,6 +84,27 @@ class VehicleArchiveExtractorTest {
         }
     }
 
+    @Test fun rejectsCaseInsensitiveDuplicatePathsAndRollsBack() {
+        val root = Files.createTempDirectory("orbis-case-duplicate-test").toFile()
+        try {
+            try {
+                VehicleArchiveExtractor.extract(
+                    ByteArrayInputStream(zipOf(
+                        "Cars/Adder.yft" to byteArrayOf(1),
+                        "cars/adder.yft" to byteArrayOf(2)
+                    )),
+                    root
+                )
+                throw AssertionError("Expected duplicate path rejection")
+            } catch (expected: IllegalArgumentException) {
+                assertTrue(expected.message!!.contains("Duplicate archive path"))
+            }
+            assertFalse(root.resolve("Cars/Adder.yft").exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun refusesToOverwriteExistingFiles() {
         val root = Files.createTempDirectory("orbis-overwrite-test").toFile()
         root.resolve("same.txt").writeText("original")
