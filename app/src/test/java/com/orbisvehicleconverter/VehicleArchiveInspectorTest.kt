@@ -36,7 +36,7 @@ class VehicleArchiveInspectorTest {
         assertEquals(1, report.metaFiles.size)
         val formatted = report.format()
         assertTrue(formatted.contains("Vehicle model files (.yft/.ydr/.ydd): 2"))
-        assertTrue(formatted.contains("Texture files (.ytd): 1"))
+        assertTrue(formatted.contains("Texture files (.ytd/.otd): 1"))
         assertTrue(formatted.contains("Metadata files: 1"))
         assertTrue(formatted.contains("no PS4 DLC.RPF was created"))
     }
