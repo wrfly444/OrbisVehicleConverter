@@ -3,10 +3,17 @@ package com.orbisvehicleconverter
 /**
  * Bounded, read-only reader for the top-level legacy GTA V YFT FragType.
  *
- * This intentionally reports fragment metadata only. It does not decode drawable
- * geometry, shaders, physics bodies, or produce converted game assets.
+ * It validates drawable virtual pointers and extra-drawable pointer arrays, but
+ * deliberately does not interpret drawable objects, geometry, shaders or physics.
  */
 object YftInspector {
+    data class PointerInfo(
+        val address: Long,
+        val segment: String?,
+        val offset: Int?,
+        val valid: Boolean
+    )
+
     data class Report(
         val version: Long,
         val name: String?,
@@ -15,6 +22,8 @@ object YftInspector {
         val hasMainDrawable: Boolean,
         val extraDrawableCount: Long,
         val physicsChildCount: Int?,
+        val mainDrawable: PointerInfo?,
+        val extraDrawables: List<PointerInfo>,
         val warnings: List<String>
     )
 
@@ -38,7 +47,7 @@ object YftInspector {
             "YFT fragment bounds contain invalid floating-point values."
         }
 
-        val mainDrawable = u64(root.bytes, 0x30)
+        val mainAddress = u64(root.bytes, 0x30)
         val extraPointer = u64(root.bytes, 0x38)
         val extraCount = u32(root.bytes, 0x48)
         require(extraCount <= MAX_EXTRA_DRAWABLES) {
@@ -48,12 +57,18 @@ object YftInspector {
             "YFT extra drawable array is missing its pointer."
         }
 
+        val warnings = mutableListOf<String>()
+        val mainInfo = if (mainAddress == 0L) null else pointerInfo(pointers, mainAddress)
+        if (mainInfo != null && !mainInfo.valid) {
+            warnings.add("Main drawable pointer is outside the declared RSC7 segments.")
+        }
+
+        val extras = readExtraDrawables(pointers, extraPointer, extraCount, warnings)
+
         val namePointer = u64(root.bytes, 0x58)
         val name = if (namePointer == 0L) null else pointers.readCString(namePointer, 128)
-        val warnings = mutableListOf<String>()
         if (namePointer != 0L && name == null) warnings.add("Fragment name pointer is outside the system segment or is not NUL-terminated.")
 
-        // The extended FragType fields are optional in older/short resources.
         val physicsPointer = pointers.resolve(Rsc7PointerReader.SYSTEM_BASE, ROOT_EXTENDED_SIZE)
             ?.let { u64(it.bytes, 0xF0) } ?: 0L
         val childCount = readPhysicsChildCount(pointers, physicsPointer, warnings)
@@ -63,10 +78,44 @@ object YftInspector {
             name,
             center,
             radius,
-            mainDrawable != 0L,
+            mainAddress != 0L,
             extraCount,
             childCount,
+            mainInfo,
+            extras,
             warnings
+        )
+    }
+
+    private fun readExtraDrawables(
+        pointers: Rsc7PointerReader,
+        arrayAddress: Long,
+        count: Long,
+        warnings: MutableList<String>
+    ): List<PointerInfo> {
+        if (count == 0L) return emptyList()
+        val byteCount = count * POINTER_SIZE
+        val array = pointers.resolve(arrayAddress, byteCount.toInt())
+        if (array == null) {
+            warnings.add("Extra drawable pointer array is outside the declared RSC7 segments.")
+            return emptyList()
+        }
+        return List(count.toInt()) { index ->
+            val address = u64(array.bytes, index * POINTER_SIZE)
+            val info = if (address == 0L) PointerInfo(0L, null, null, false)
+                else pointerInfo(pointers, address)
+            if (!info.valid) warnings.add("Extra drawable pointer #${index + 1} is null or outside the declared RSC7 segments.")
+            info
+        }
+    }
+
+    private fun pointerInfo(pointers: Rsc7PointerReader, address: Long): PointerInfo {
+        val resolved = pointers.resolve(address, 1)
+        return PointerInfo(
+            address,
+            resolved?.segment?.name,
+            resolved?.offset,
+            resolved != null
         )
     }
 
@@ -115,4 +164,5 @@ object YftInspector {
     private const val PHYSICS_GROUP_SIZE = 0x30
     private const val PHYSICS_LOD_SIZE = 0x130
     private const val MAX_EXTRA_DRAWABLES = 4096L
+    private const val POINTER_SIZE = 8
 }
