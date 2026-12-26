@@ -46,7 +46,7 @@ object VehicleArchiveExtractor {
                     entries++
                     require(entries <= MAX_ENTRIES) { "Archive contains more than $MAX_ENTRIES entries." }
                     val normalized = normalizeEntryPath(entry.name)
-                    require(seenPaths.add(normalized)) { "Duplicate archive path rejected: $normalized" }
+                    require(seenPaths.add(normalized.lowercase())) { "Duplicate archive path rejected: $normalized" }
 
                     val output = File(root, normalized).canonicalFile
                     require(output.path.startsWith(rootPrefix)) {
