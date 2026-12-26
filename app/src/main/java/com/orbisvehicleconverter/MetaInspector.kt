@@ -15,14 +15,14 @@ object MetaInspector {
         val tags = tagRegex.findAll(scanText).map { it.groupValues[1] }.toList()
         val found = linkedMapOf<String, List<String>>()
         fields.forEach { tag ->
-            val regex = Regex("<$tag\\b[^>]*>(.*?)</$tag\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            val regex = Regex("<$tag\\\\b[^>]*>(.*?)</$tag\\\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
             val values = regex.findAll(scanText).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.take(100).toList()
             if (values.isNotEmpty()) found[tag] = values
         }
         val warnings = mutableListOf<String>()
         if (tags.isEmpty()) warnings.add("No XML-style tags found.")
         if (!scanText.trimStart().startsWith("<")) warnings.add("Content does not begin with an XML element.")
-        if (Regex("""<!DOCTYPE\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) warnings.add("DOCTYPE declarations are skipped.")
+        if (Regex("""<!DOCTYPE\\\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) warnings.add("DOCTYPE declarations are skipped.")
         return Report(tags.firstOrNull { it != "Item" && it != "item" }, tags.size, found, warnings)
     }
 }
