@@ -44,6 +44,17 @@ class VehicleAssetDiscoveryTest {
         assertEquals(3, result.groups.size)
     }
 
+    @Test fun detectsNestedArchivesWithoutCallingThemUnsupported() {
+        val result = VehicleAssetDiscovery.discover(
+            listOf("cars/inner.zip", "cars/parts.rar", "cars/extras.7z", "cars/adder.yft")
+        )
+        assertEquals(
+            listOf("cars/inner.zip", "cars/parts.rar", "cars/extras.7z"),
+            result.nestedArchives
+        )
+        assertTrue(result.ungrouped.contains("cars/inner.zip"))
+    }
+
     @Test fun recognizesYddAndOrbisOtdAssets() {
         val result = VehicleAssetDiscovery.discover(
             listOf("cars/sultan.ydd", "cars/sultan.otd")
