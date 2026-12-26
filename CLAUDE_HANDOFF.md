@@ -12,7 +12,7 @@ Review this Android/Kotlin repository and continue implementation only where for
 - RSC7 header parser, RAGE page-size flag decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
 - Bounds-checked RSC7 system/graphics virtual pointer resolver with integer and bounded system-string reads.
 - YFT/YTD container summary in the Android inspector.
-- Recursive indexing of nested RPF7 archives with a configurable depth limit.
+- Recursive indexing of nested RPF7 archives with a configurable depth limit, 128 MiB aggregate extraction budget and 20,000-node cap.
 - Read-only scanning of common vehicle META text fields.
 - Synthetic JUnit tests for parser, malformed input, encrypted-table rejection, raw DEFLATE, raw-resource bounds and META scanning.
 - GitHub Actions workflow for unit tests and debug APK build.
