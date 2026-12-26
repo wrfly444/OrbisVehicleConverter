@@ -146,7 +146,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(0, dp(12), 0, 0)
-            text = "اختر ملف ZIP لفحص محتوياته.\n\nالفحص والاستخراج الآمن متاحان.\nتم تقييم محرك تحويل مفتوح المصدر، لكن إصدار PS4 المستهدف فيه مختلف عن هدفنا؛ لن نستخدم ملفاته قبل التحقق من التوافق."
+            text = "اختر ملف ZIP لفحص محتوياته.\\n\\nالهدف: ${OrbisTargetProfile.WRFLY_PS4_156.label}\\nحالة التوافق: قيد التحقق — لن نصدر حزمة قبل اجتياز اختبارات Orbis الفعلية.\\n\\nالفحص والاستخراج الآمن متاحان.\\nمحرك التحويل الخارجي ما زال قيد الدمج."
         }
         statusCard.addView(statusLabel)
         statusCard.addView(report)
@@ -372,8 +372,10 @@ class MainActivity : Activity() {
                         appendLine("تم الاكتشاف والتجميع.")
                         appendLine()
                         appendLine("محرك خارجي قيد الدمج: GTAV Menu (ترخيص MIT).")
-                        appendLine("تنبيه التوافق: المصدر يدعم CUSA00411 / 01.57، بينما هدف الأداة CUSA00419 / 01.56؛ لذلك لم يتم تشغيل محوّله على هذه النسخة.")
-                        append("التحويل الفعلي وبناء DLC.RPF ما زالا قيد التطوير.")
+                        appendLine("هدف Orbis المحدد: ${OrbisTargetProfile.WRFLY_PS4_156.label}")
+                        appendLine("حالة الهدف: غير موثّق بعد — ${OrbisTargetProfile.WRFLY_PS4_156.notes}")
+                        appendLine("تنبيه التوافق: المصدر الخارجي يدعم CUSA00411 / 01.57 فقط؛ لا نخلطه مع CUSA00419 / 01.56.")
+                        append("التحويل الفعلي وبناء حزمة Orbis ما زالا قيد التطوير، ولن تُعلن السيارة جاهزة قبل نجاح فحوص الموديل والخامات والحزمة.")
                     }
                 }
             } catch (e: Exception) {
