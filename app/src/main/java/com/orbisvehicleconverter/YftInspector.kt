@@ -355,15 +355,16 @@ object YftInspector {
         val count = u32(header.bytes, 0x18)
         val declarationAddress = u64(header.bytes, 0x30)
         val required = count * stride.toLong()
-        val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, required.toInt())
+        val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, 0)
         val declaration = if (declarationAddress == 0L) null else inspectVertexDeclaration(pointers, declarationAddress)
-        val dataValid = required == 0L || dataResolved != null
+        val available = if (dataResolved == null) null else pointers.availableBytes(dataAddress)
+        val dataValid = required == 0L || (available != null && required <= available.toLong())
         val valid = stride > 0 && count <= MAX_BUFFER_ELEMENTS && count == expectedVertices &&
-            dataValid && declaration?.valid == true && declaration.stride == stride
+            dataValid && declaration != null && declaration.valid && declaration.stride == stride
         if (!valid) warnings.add("$label has invalid stride/count, data bounds, or vertex declaration.")
         return VertexBufferInfo(
             address, stride, count, dataAddress, dataResolved?.segment?.name, dataResolved?.offset,
-            if (dataAddress != 0L) pointers.availableBytes(dataAddress) else null,
+            available,
             required, dataValid, declaration, valid
         )
     }
@@ -382,13 +383,14 @@ object YftInspector {
         val count = u32(header.bytes, 0x08)
         val dataAddress = u64(header.bytes, 0x10)
         val required = count * 2L
-        val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, required.toInt())
-        val dataValid = required == 0L || dataResolved != null
+        val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, 0)
+        val available = if (dataResolved == null) null else pointers.availableBytes(dataAddress)
+        val dataValid = required == 0L || (available != null && required <= available.toLong())
         val valid = count <= MAX_BUFFER_ELEMENTS && count == expectedIndices && dataValid
         if (!valid) warnings.add("$label has invalid count or its 16-bit index data is outside the declared segments.")
         return IndexBufferInfo(
             address, count, dataAddress, dataResolved?.segment?.name, dataResolved?.offset,
-            if (dataAddress != 0L) pointers.availableBytes(dataAddress) else null,
+            available,
             required, dataValid, valid
         )
     }
