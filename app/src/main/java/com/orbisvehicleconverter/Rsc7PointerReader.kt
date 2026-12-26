@@ -44,7 +44,8 @@ class Rsc7PointerReader(
     fun readCString(address: Long, maxLength: Int = 256): String? {
         if (maxLength !in 1..4096) return null
         val resolved = resolve(address, 1) ?: return null
-        val source = if (resolved.segment == Segment.SYSTEM) system else graphics
+        if (resolved.segment != Segment.SYSTEM) return null
+        val source = system
         val count = minOf(maxLength, source.size - resolved.offset)
         val end = (resolved.offset until resolved.offset + count).firstOrNull { source[it] == 0.toByte() } ?: return null
         return source.copyOfRange(resolved.offset, end).toString(Charsets.UTF_8)
