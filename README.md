@@ -12,7 +12,7 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
-This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads, extract compressed binary files, decode RSC7/YFT/YTD resources, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
+This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads or extract resource files, decode RSC7/YFT/YTD resources, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
 
 The Android prototype currently limits selected files to 32 MiB in memory. Large archives need a streaming/random-access implementation before they can be handled safely.
 
@@ -25,7 +25,7 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 
 ## Roadmap
 1. Validate the current parser against legal, unencrypted sample archives.
-2. Add robust binary-file extraction (including raw DEFLATE) and nested archive traversal.
+2. Add nested archive traversal and validate extraction against more real-world fixtures.
 3. Research RSC7 resource headers and YFT/YTD structure with a documented support matrix.
 4. Determine what PS4-specific resource conversion is technically possible and validate it against known-good PS4 samples.
 5. Only then add conversion output and round-trip tests.
