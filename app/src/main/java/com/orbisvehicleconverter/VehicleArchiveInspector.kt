@@ -45,7 +45,7 @@ data class VehicleArchiveReport(
             discovery.unsupportedArchives.take(20).forEach { appendLine("  $it") }
         }
         appendLine()
-        append("Discovery only: the app identifies and groups likely vehicle assets. PC-to-PS4 conversion and DLC.RPF building are not implemented yet.")
+        append("Discovery only: the app identifies and groups likely vehicle assets. PC-to-PS4 conversion and DLC.RPF building are not implemented yet; no PS4 DLC.RPF was created.")
     }
 }
 
