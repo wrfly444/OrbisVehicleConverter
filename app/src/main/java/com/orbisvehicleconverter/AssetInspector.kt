@@ -42,6 +42,7 @@ object AssetInspector {
             appendLine("RSC7 resource container parsed.")
             appendLine("Extension: .$ext")
             appendLine("Version: ${resource.header.version}")
+            appendLine("Resource type: ${resourceTypeName(resource.header.version)}")
             appendLine("System segment: ${resource.system.size} bytes")
             appendLine("Graphics segment: ${resource.graphics.size} bytes")
             appendLine("System flags: 0x${resource.header.systemFlags.toString(16)}")
@@ -50,6 +51,15 @@ object AssetInspector {
         }
     } catch (e: IllegalArgumentException) {
         "RSC7 inspection failed: ${e.message}"
+    }
+
+    private fun resourceTypeName(version: Long): String = when (version) {
+        13L -> "Texture Dictionary (YTD)"
+        43L -> "Bounds / Collision (YBN)"
+        162L -> "Fragment (YFT)"
+        165L -> "Drawable / Drawable Dictionary (YDR/YDD)"
+        2L -> "Map or archetype metadata resource"
+        else -> "Unknown RSC7 resource version"
     }
 
     private fun inspectMeta(bytes: ByteArray): String {
