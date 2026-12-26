@@ -32,7 +32,21 @@ object AssetInspector {
             }
             if (nodes.size > 100) appendLine("...and ${nodes.size - 100} more entries.")
             appendLine()
-            append("Resource entries are indexed as raw data only; YFT/YTD decoding and console conversion are not implemented.")
+            appendLine("Resource entries are indexed as raw data only; YFT/YTD decoding and console conversion are not implemented.")
+            appendLine()
+            val meta = Rpf7MetaScanner.scan(bytes)
+            appendLine("Vehicle META discovery")
+            appendLine("META/XML files scanned: ${meta.findings.size}")
+            appendLine("META bytes scanned: ${meta.scannedBytes}")
+            if (meta.skipped > 0) appendLine("Skipped entries: ${meta.skipped}")
+            meta.findings.forEach { finding ->
+                appendLine()
+                appendLine(finding.path)
+                appendLine("  Root: ${finding.report.root ?: "not detected"}")
+                finding.report.values.forEach { (key, values) ->
+                    appendLine("  $key: ${values.joinToString(", ")}")
+                }
+            }
         }
     }
 
