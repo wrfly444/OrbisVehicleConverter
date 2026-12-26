@@ -61,7 +61,15 @@ object AssetInspector {
             appendLine("Graphics segment: ${resource.graphics.size} bytes")
             appendLine("System flags: 0x${resource.header.systemFlags.toString(16)}")
             appendLine("Graphics flags: 0x${resource.header.graphicsFlags.toString(16)}")
-            if (ext == "yft") {
+            if (ext == "ytd") {
+                appendLine("Container decompression completed.")
+                appendLine()
+                try {
+                    append(YtdInspector.inspect(bytes).format())
+                } catch (e: IllegalArgumentException) {
+                    append("YTD structure inspection failed: ${e.message}")
+                }
+            } else if (ext == "yft") {
                 appendLine("Container decompression completed.")
                 appendLine()
                 try {
@@ -106,8 +114,6 @@ object AssetInspector {
                 } catch (e: IllegalArgumentException) {
                     append("YFT structure inspection failed: ${e.message}")
                 }
-            } else {
-                append("Container decompression only; YTD texture structures and PS4 conversion are not implemented.")
             }
         }
     } catch (e: IllegalArgumentException) {
