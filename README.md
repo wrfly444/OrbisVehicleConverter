@@ -13,15 +13,15 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and vehicle asset
 - RSC7 header validation, page-flag size decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
 - Bounds-checked RSC7 virtual pointer resolver for system/graphics segments, little-endian integers and bounded system strings.
 - YFT/YTD container inspection reports version and segment sizes.
-- **Read-only legacy YFT v162 FragType metadata inspection**: fragment name when available, bounding center/radius, main drawable pointer presence, extra drawable count, and a cautiously resolved physics child count.
+- **Read-only legacy YFT v162 FragType inspection**: fragment name when available, bounding center/radius, main drawable pointer validation, bounds-checked extra-drawable pointer-array inspection (segment and offset reporting), extra drawable count, and a cautiously resolved physics child count.
 - Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
-- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding, virtual-pointer bounds, META scanning and legacy YFT root metadata.
+- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding, virtual-pointer bounds, META scanning, legacy YFT root metadata and drawable-pointer validation.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
 This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads, decode YFT drawable geometry, shaders, skeletons or textures, rebuild console-specific resource layouts, or install anything on a console.
 
-The YFT inspector currently supports only legacy resource version 162 and reads top-level FragType metadata. It does not follow the drawable pointer to decode the model. YTD texture dictionaries are not structurally parsed; their RSC7 container segments are only summarized. Physics information is limited to a guarded child-count read and is not a physics decoder.
+The YFT inspector currently supports only legacy resource version 162 and reads top-level FragType metadata. It validates the main drawable pointer and enumerates the extra-drawable pointer array when those addresses fall inside the decompressed RSC7 segments, but it still does not decode drawable objects or model geometry. YTD texture dictionaries are not structurally parsed; their RSC7 container segments are only summarized. Physics information is limited to a guarded child-count read and is not a physics decoder.
 
 The META scanner is a lightweight text scan, not a complete Rockstar schema validator. Resource entries can only be copied as raw bytes. The Android prototype currently limits selected files to 32 MiB in memory. Large archives need a streaming/random-access implementation before they can be handled safely.
 
