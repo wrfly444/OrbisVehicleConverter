@@ -81,8 +81,8 @@ object VehicleArchiveInspector {
                     while (true) {
                         val count = zip.read(buffer)
                         if (count < 0) break
-                        entryBytes += count
-                        total += count
+                        entryBytes = Math.addExact(entryBytes, count.toLong())
+                        total = Math.addExact(total, count.toLong())
                     }
                     when (name.substringAfterLast('.', "").lowercase()) {
                         "yft", "ydr", "ydd" -> models.add(name)
