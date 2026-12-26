@@ -10,7 +10,9 @@ object VehiclePackageAssessment {
         val hasModel: Boolean,
         val hasTexture: Boolean,
         val hasMetadata: Boolean,
-        val recommendations: List<String>
+        val recommendations: List<String>,
+        val conversionStage: String = "فحص أولي فقط",
+        val canBuildOrbxPackage: Boolean = false
     )
 
     fun evaluate(group: VehicleAssetDiscovery.VehicleGroup): Assessment {
@@ -22,6 +24,7 @@ object VehiclePackageAssessment {
             if (!hasTexture) add("لم يتم العثور على خامة YTD/OTD مرتبطة؛ افحص ملفات المود إذا كانت الخامات مدمجة أو باسم مختلف.")
             if (!hasMetadata) add("لا توجد ملفات META/XML مرتبطة؛ قد تكون مطلوبة حسب نوع المود.")
             add("يلزم فحص بنية الموارد والخامات وإعادة بنائها قبل اعتبارها متوافقة مع Orbx.")
+            add("لا يمكن إنشاء حزمة Orbx من هذه المجموعة حالياً؛ لم تُنفّذ بعد إعادة بناء موارد YFT/YTD وتجميع DLC/RPF.")
         }
         val label = when {
             hasModel && hasTexture -> "موديل وخامات مكتشفة — تحتاج فحص توافق"
