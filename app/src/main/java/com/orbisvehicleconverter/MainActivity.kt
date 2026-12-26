@@ -502,7 +502,7 @@ class MainActivity : Activity() {
             var inspected = 0
             for (path in candidates) {
                 if (totalRead >= 64L * 1024 * 1024) {
-                    appendLine("توقف الفحص عند حد 64 MiB الإجمالي.")
+                    appendLine("اكتملت عينة الفحص المحدودة؛ بقية الملفات مستوردة دون فحص كامل.")
                     break
                 }
                 val uri = findExtractedDocument(folderUri, path)
@@ -521,11 +521,7 @@ class MainActivity : Activity() {
                             val count = input.read(buffer)
                             if (count < 0) break
                             fileBytes += count
-                            if (fileBytes > 32L * 1024 * 1024 ||
-                                totalRead + fileBytes > 64L * 1024 * 1024
-                            ) {
-                                throw IllegalArgumentException("تجاوز حد الفحص المسموح.")
-                            }
+                            if (fileBytes > 8L * 1024 * 1024 || totalRead + fileBytes > 24L * 1024 * 1024) break
                             output.write(buffer, 0, count)
                         }
                     } ?: throw IllegalArgumentException("تعذر فتح الملف.")
@@ -542,7 +538,7 @@ class MainActivity : Activity() {
             }
             appendLine()
             appendLine("ملفات موارد فُحصت بنيوياً: $inspected من أصل ${candidates.size} مرشحة.")
-            appendLine("هذا الفحص لا يحوّل ملفات PC إلى موارد PS4.")
+            appendLine("حجم الاستيراد غير مقيّد بحد العينة؛ هذا الفحص لا يحوّل ملفات PC إلى موارد PS4.")
         }
     }
 
@@ -582,7 +578,7 @@ class MainActivity : Activity() {
             } ?: "Could not open the selected ZIP archive."
 
             "rar", "7z" ->
-                "تم التعرف على أرشيف .${name.substringAfterLast('.', "").lowercase()}\\nيمكنك فك ضغطه والبحث عن ملفات السيارة.\\nحدود الاستيراد: 256 MiB للأرشيف المضغوط، و128 MiB بعد فك الضغط."
+                "تم التعرف على أرشيف .${name.substringAfterLast('.', "").lowercase()}\\nيمكنك فك ضغطه والبحث عن ملفات السيارة.\\nلا يوجد حد حجم ثابت للأرشيف أو ملفات السيارة؛ يعتمد الاستخراج على المساحة المتوفرة بالجهاز."
 
             else -> contentResolver.openInputStream(uri)?.use { stream ->
                 val output = ByteArrayOutputStream()
@@ -592,8 +588,8 @@ class MainActivity : Activity() {
                     val read = stream.read(buffer)
                     if (read < 0) break
                     total += read
-                    if (total > 32 * 1024 * 1024) {
-                        return "الملف أكبر من حد الفحص الحالي (32 MiB)."
+                    if (total > 4 * 1024 * 1024) {
+                        return "تم إيقاف قراءة العينة عند 4 MiB لحماية الذاكرة؛ الملف لم يُرفض بسبب حجمه."
                     }
                     output.write(buffer, 0, read)
                 }
