@@ -105,7 +105,7 @@ object ExternalArchiveExtractor {
                             while (true) {
                                 val read = source.read(buffer)
                                 if (read < 0) break
-                                actualBytes += read
+                                actualBytes = Math.addExact(actualBytes, read.toLong())
                                 require(actualBytes <= declaredSize) {
                                     "Entry expanded beyond its declared size: $relative"
                                 }
@@ -156,8 +156,8 @@ object ExternalArchiveExtractor {
                         while (true) {
                             val read = sevenZ.read(buffer)
                             if (read < 0) break
-                            entryBytes += read
-                            total += read
+                            entryBytes = Math.addExact(entryBytes, read.toLong())
+                            total = Math.addExact(total, read.toLong())
                             require(entryBytes <= entry.size) {
                                 "Entry expanded beyond its declared size: $relative"
                             }
