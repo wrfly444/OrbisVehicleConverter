@@ -22,6 +22,13 @@ class Rsc7PointerReaderTest {
         assertNull(reader.resolve(0x60000000L, -1))
     }
 
+    @Test fun rejectsAddressesOutsideSystemAndGraphicsVirtualRanges() {
+        val reader = Rsc7PointerReader(ByteArray(4), ByteArray(4))
+        assertNull(reader.resolve(0x70000000L, 1))
+        assertNull(reader.resolve(0xD0000000L, 1))
+        assertNull(reader.resolve(0x4FFFFFFFL, 1))
+    }
+
     @Test fun readsLittleEndianValuesAndSystemStrings() {
         val system = byteArrayOf(0x78, 0x56, 0x34, 0x12, 65, 66, 0)
         val reader = Rsc7PointerReader(system, ByteArray(8))
