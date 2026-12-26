@@ -38,16 +38,16 @@ class YftInspectorTest {
         putU64(system, 0x368, 0x50000380L)
         putU16(system, 0x370, 2)
         putU64(system, 0x380, 0x50000400L)
-        putU64(system, 0x388, 0x50000420L)
+        putU64(system, 0x388, 0x50000480L)
         // Synthetic Geometry headers and one-byte-valid buffer targets.
         putU64(system, 0x400 + 0x18, 0x50000500L)
         putU64(system, 0x400 + 0x38, 0x50000510L)
         putU32(system, 0x400 + 0x58, 6)
         putU16(system, 0x400 + 0x60, 4)
-        putU64(system, 0x420 + 0x18, 0x50000520L)
-        putU64(system, 0x420 + 0x38, 0x50000530L)
-        putU32(system, 0x420 + 0x58, 12)
-        putU16(system, 0x420 + 0x60, 8)
+        putU64(system, 0x480 + 0x18, 0x50000520L)
+        putU64(system, 0x480 + 0x38, 0x50000530L)
+        putU32(system, 0x480 + 0x58, 12)
+        putU16(system, 0x480 + 0x60, 8)
         if (withExtra) {
             putU64(system, 0x38, 0x50000120L)
             putU32(system, 0x48, 1)
@@ -139,7 +139,7 @@ class YftInspectorTest {
         return ByteArray(16 + length).also {
             "RSC7".toByteArray().copyInto(it, 0)
             putU32(it, 4, 162)
-            putU32(it, 8, 0x08000000)
+            putU32(it, 8, 0x02000000)
             compressed.copyInto(it, 16, 0, length)
         }
     }
