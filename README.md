@@ -14,17 +14,18 @@ An Android/Kotlin prototype for inspecting GTA V vehicle packages and selected g
 - Bounded extraction of supported unencrypted RPF7 binary entries and raw resource payloads.
 - RSC7 header validation and bounded decompression of system/graphics segments.
 - Read-only legacy YFT v162 structural inspection, including selected drawable, LOD, geometry and buffer metadata checks.
+- Read-only legacy YTD v13 texture-dictionary inspection: texture names, dimensions, known block-compression formats, mip counts and graphics-data pointer bounds.
 - Lightweight read-only META text scanning.
-- Synthetic unit tests for ZIP inventory/extraction, traversal protection, overwrite refusal, archive parsing, resource bounds, metadata scanning and selected YFT structures.
+- Synthetic unit tests for ZIP inventory/extraction, traversal protection, overwrite refusal, RPF/RSC parsing, YTD metadata/pointer bounds, META scanning and selected YFT structures.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
 
-**This project is not yet a PC-to-PS4 vehicle converter.** ZIP intake and extraction are implemented, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
+**This project is not yet a PC-to-PS4 vehicle converter.** ZIP intake and extraction are implemented, and some asset metadata can be inspected, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
 
-RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons, physics or textures, nor rebuild console-specific resource layouts.
+RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons or physics. YTD support reports legacy dictionary metadata and selected pointer bounds only: it does not decode, preview or export texture pixels. None of these parsers has yet been validated against a representative set of real vehicle mods and known-good PS4 assets.
 
-Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. Extraction is limited to ZIP archives and intentionally refuses entries above the safety limits.
+Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. ZIP extraction intentionally refuses entries above the safety limits.
 
 ## Build
 
@@ -39,15 +40,17 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 
 1. Add broader archive-format support for RAR/7Z after selecting and validating suitable Android libraries.
 2. Validate parsers against legally obtained real-world sample assets.
-3. Extend read-only parsing for YTD textures, META schemas and additional resource versions.
+3. Extend read-only parsing for additional resource versions and formats.
 4. Decode model geometry, vertex attributes, materials and skeleton data.
-5. Research and implement PS4-specific resource conversion only where the formats are understood.
-6. Build a vehicle DLC layout and validate it against known-good PS4 examples.
-7. Add export validation and round-trip tests before claiming a generated DLC is usable.
+5. Decode and preview texture pixels with validated format support.
+6. Research and implement PS4-specific resource conversion only where the formats are understood.
+7. Build a vehicle DLC layout and validate it against known-good PS4 examples.
+8. Add export validation and round-trip tests before claiming a generated DLC is usable.
 
 ## Format references
 
 - [RPF7 archive format notes](https://blancodagoat.dev/gtav-rage-formats/rpf-archives/)
+- [RSC7/YTD/YFT resource structure notes](https://blancodagoat.dev/gtav-rage-formats/resources/)
 - [RPF7 parser implementation notes](https://github.com/Bobrokus/rpf7-docs)
 - [RPF7 archive parsing source](https://github.com/Neodymium146/gta-toolkit)
 
