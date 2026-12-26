@@ -102,11 +102,13 @@ object Rsc7ResourceReader {
                     throw IllegalArgumentException("RSC7 inflater made no progress.")
                 }
             }
+            if (!inflater.finished() && output.size() == 0 && source.size == expected) return source.copyOf()
             require(inflater.finished()) { "RSC7 DEFLATE stream is truncated or invalid." }
             val result = output.toByteArray()
             require(result.size >= expected) { "RSC7 decompressed data is shorter than declared." }
             return result
         } catch (e: DataFormatException) {
+            if (source.size == expected && output.size() == 0) return source.copyOf()
             throw IllegalArgumentException("Invalid raw DEFLATE data in RSC7 resource.", e)
         } finally {
             inflater.end()
