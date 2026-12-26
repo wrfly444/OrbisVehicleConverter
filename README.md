@@ -10,12 +10,14 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - Safe extraction of unencrypted binary entries, including raw DEFLATE payloads, capped at 128 MiB.
 - Bounded recursive indexing of nested RPF7 archives (up to five levels).
 - Bounded raw-byte extraction for resource entries; this does not decode YFT/YTD.
+- RSC7 header validation, page-flag size decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
+- YFT/YTD container inspection reports version and segment sizes; it does not parse model or texture structures.
 - Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
-- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds and META field scanning.
+- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding and META field scanning.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
-This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads or decode RSC7/YFT/YTD resources. Resource entries can only be copied as raw bytes, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
+This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads or interpret YFT/YTD model and texture structures. Resource entries can only be copied as raw bytes, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
 
 The Android prototype currently limits selected files to 32 MiB in memory. Large archives need a streaming/random-access implementation before they can be handled safely.
 
@@ -29,7 +31,7 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 ## Roadmap
 1. Validate the current parser against legal, unencrypted sample archives.
 2. Add nested archive traversal and validate extraction against more real-world fixtures.
-3. Research RSC7 resource headers and YFT/YTD structure with a documented support matrix.
+3. Implement and validate read-only YFT/YTD structure parsing using legal fixtures.
 4. Determine what PS4-specific resource conversion is technically possible and validate it against known-good PS4 samples.
 5. Only then add conversion output and round-trip tests.
 
