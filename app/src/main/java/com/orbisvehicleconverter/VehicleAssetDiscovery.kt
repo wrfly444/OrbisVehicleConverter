@@ -35,7 +35,7 @@ object VehicleAssetDiscovery {
         val unsupported = mutableListOf<String>()
 
         paths.distinct().forEach { raw ->
-            val normalized = raw.replace('\\\\', '/').trimStart('/')
+            val normalized = raw.replace('\\', '/').trimStart('/')
             val file = normalized.substringAfterLast('/')
             val ext = file.substringAfterLast('.', "").lowercase()
             if (ext == "rar" || ext == "7z") unsupported += normalized
