@@ -10,6 +10,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -32,6 +36,9 @@ class MainActivity : Activity() {
     private lateinit var statusLabel: TextView
     private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var selectedArchiveUri: Uri? = null
+    private var soundEnabled = true
+    private var welcomeTone: ToneGenerator? = null
+    private val uiHandler = Handler(Looper.getMainLooper())
 
     private val bg = Color.rgb(7, 19, 13)
     private val panel = Color.rgb(13, 34, 22)
@@ -41,6 +48,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        soundEnabled = getSharedPreferences("wrfly_settings", MODE_PRIVATE).getBoolean("welcome_sound", true)
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -181,6 +189,7 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         showWelcomeAnimation(root)
+        if (soundEnabled) playWelcomeSound()
     }
 
 
@@ -217,6 +226,23 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(22), 0, 0)
             })
+            addView(Button(this@MainActivity).apply {
+                text = if (soundEnabled) "♫  الصوت يعمل — اضغط للكتم" else "♪  الصوت مكتوم — اضغط للتشغيل"
+                textSize = 12f
+                isAllCaps = false
+                setTextColor(pale)
+                background = shape(Color.rgb(22, 54, 34), green, 2)
+                setPadding(dp(16), dp(8), dp(16), dp(8))
+                setOnClickListener {
+                    soundEnabled = !soundEnabled
+                    getSharedPreferences("wrfly_settings", MODE_PRIVATE).edit().putBoolean("welcome_sound", soundEnabled).apply()
+                    text = if (soundEnabled) "♫  الصوت يعمل — اضغط للكتم" else "♪  الصوت مكتوم — اضغط للتشغيل"
+                    if (soundEnabled) playWelcomeSound()
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)).apply {
+                topMargin = dp(24)
+                gravity = Gravity.CENTER
+            })
         }
         root.addView(splash, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
@@ -246,6 +272,26 @@ class MainActivity : Activity() {
                 }, 520L)
             }
             .start()
+    }
+
+    private fun playWelcomeSound() {
+        try {
+            welcomeTone?.release()
+            welcomeTone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 55)
+            welcomeTone?.startTone(ToneGenerator.TONE_PROP_ACK, 180)
+            uiHandler.postDelayed({
+                if (soundEnabled && !isFinishing && !isDestroyed) {
+                    welcomeTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140)
+                }
+                uiHandler.postDelayed({
+                    welcomeTone?.release()
+                    welcomeTone = null
+                }, 220L)
+            }, 210L)
+        } catch (_: RuntimeException) {
+            welcomeTone?.release()
+            welcomeTone = null
+        }
     }
 
     private fun pixelMark(): View = object : View(this) {
@@ -599,6 +645,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        uiHandler.removeCallbacksAndMessages(null)
+        welcomeTone?.release()
+        welcomeTone = null
         scanExecutor.shutdownNow()
         super.onDestroy()
     }
