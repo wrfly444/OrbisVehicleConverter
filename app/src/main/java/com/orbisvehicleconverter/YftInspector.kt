@@ -20,6 +20,12 @@ object YftInspector {
         val verticesCount: Int,
         val vertexBufferValid: Boolean,
         val indexBufferValid: Boolean,
+        val vertexBufferSegment: String?,
+        val vertexBufferOffset: Int?,
+        val vertexBufferAvailableBytes: Int?,
+        val indexBufferSegment: String?,
+        val indexBufferOffset: Int?,
+        val indexBufferAvailableBytes: Int?,
         val valid: Boolean
     )
 
@@ -251,21 +257,33 @@ object YftInspector {
                                 val geometry = pointers.resolve(geometryAddressValue, GEOMETRY_MIN_SIZE)
                                 if (geometry == null) {
                                     warnings.add("$level model #${index + 1} geometry #${geometryIndex + 1} header is outside the declared RSC7 segments.")
-                                    geometryDetails.add(GeometryInfo(geometryAddressValue, 0L, 0, false, false, false))
+                                    geometryDetails.add(GeometryInfo(geometryAddressValue, 0L, 0, false, false, null, null, null, null, null, null, false))
                                     valid = false
                                 } else {
                                     val vertexBufferAddress = u64(geometry.bytes, GEOMETRY_VERTEX_BUFFER_OFFSET)
                                     val indexBufferAddress = u64(geometry.bytes, GEOMETRY_INDEX_BUFFER_OFFSET)
                                     val indicesCount = u32(geometry.bytes, GEOMETRY_INDICES_COUNT_OFFSET)
                                     val verticesCount = u16(geometry.bytes, GEOMETRY_VERTICES_COUNT_OFFSET)
-                                    val vertexBufferValid = vertexBufferAddress != 0L && pointers.resolve(vertexBufferAddress, 1) != null
-                                    val indexBufferValid = indexBufferAddress != 0L && pointers.resolve(indexBufferAddress, 1) != null
+                                    val vertexResolved = if (vertexBufferAddress == 0L) null else pointers.resolve(vertexBufferAddress, 1)
+                                    val indexResolved = if (indexBufferAddress == 0L) null else pointers.resolve(indexBufferAddress, 1)
+                                    val vertexBufferValid = vertexResolved != null
+                                    val indexBufferValid = indexResolved != null
                                     val geometryValid = (verticesCount == 0 || vertexBufferValid) && (indicesCount == 0L || indexBufferValid)
                                     if (!geometryValid) {
                                         warnings.add("$level model #${index + 1} geometry #${geometryIndex + 1} has a missing or invalid buffer pointer.")
                                         valid = false
                                     }
-                                    geometryDetails.add(GeometryInfo(geometryAddressValue, indicesCount, verticesCount, vertexBufferValid, indexBufferValid, geometryValid))
+                                    geometryDetails.add(
+                                        GeometryInfo(
+                                            geometryAddressValue, indicesCount, verticesCount,
+                                            vertexBufferValid, indexBufferValid,
+                                            vertexResolved?.segment?.name, vertexResolved?.offset,
+                                            if (vertexBufferValid) pointers.availableBytes(vertexBufferAddress) else null,
+                                            indexResolved?.segment?.name, indexResolved?.offset,
+                                            if (indexBufferValid) pointers.availableBytes(indexBufferAddress) else null,
+                                            geometryValid
+                                        )
+                                    )
                                     geometryTotal++
                                 }
                             }
