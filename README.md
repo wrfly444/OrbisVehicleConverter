@@ -3,7 +3,7 @@
 An Android/Kotlin prototype for inspecting GTA V RPF7 archives and vehicle assets.
 
 ## Current capabilities
-- Android document picker for selecting local files.
+- Android document picker for selecting local files.\n- Safe ZIP vehicle-package inventory: scans archive entries without extracting them to disk, identifies `.yft`/`.ydr`, `.ytd`, META/XML files, rejects traversal paths, and enforces entry and expanded-size limits. RAR and 7Z are not supported yet.
 - RPF7 signature and header validation.
 - Structural listing of unencrypted RPF7 TOC entries (directories, binary entries and resource entries).
 - Name-table decoding and basic directory-range checks.
@@ -20,7 +20,7 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and vehicle asset
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
-This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads, decode YFT drawable geometry, shaders, skeletons or textures, rebuild console-specific resource layouts, or install anything on a console.
+This is **not yet a PC-to-PS4 vehicle converter**. ZIP support currently inventories files only; it does not extract a complete working mod, convert assets, or create a DLC.RPF. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads, decode YFT drawable geometry, shaders, skeletons or textures, rebuild console-specific resource layouts, or install anything on a console.
 
 The YFT inspector currently supports only legacy resource version 162 and reads top-level FragType metadata. It validates the main drawable pointer and enumerates the extra-drawable pointer array when those addresses fall inside the decompressed RSC7 segments. For the main FragDrawable it now inspects the four LOD list headers, model pointer arrays, and per-model geometry pointer arrays. This is structural inspection only: it validates VertexBuffer/IndexBuffer metadata, checks every 16-bit index against the geometry's vertex count, and validates VertexDeclaration stride but does not yet decode vertex attributes into positions/normals/UVs or rebuild mesh data; shaders, skeletons, and material parameters are also not decoded. YTD texture dictionaries are not structurally parsed; their RSC7 container segments are only summarized. Physics information is limited to a guarded child-count read and is not a physics decoder.
 
