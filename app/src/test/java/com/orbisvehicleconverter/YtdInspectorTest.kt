@@ -20,9 +20,9 @@ class YtdInspectorTest {
         repeat(8) { data[offset + it] = (value ushr (8 * it)).toByte() }
     }
 
-    private fun sampleYtd(version: Int = 13, dataPointer: Long = 0x60000000L): ByteArray {
+    private fun sampleYtd(version: Int = 13, dataPointer: Long = 0x60000000L, graphicsBlock: ByteArray = ByteArray(8)): ByteArray {
         val system = ByteArray(1024)
-        val graphics = ByteArray(512)
+        val graphics = ByteArray(512).also { graphicsBlock.copyInto(it, 0, 0, minOf(graphicsBlock.size, it.size)) }
         putU64(system, 0x20, 0x50000080L)
         putU16(system, 0x28, 1)
         putU32(system, 0x80, 0x12345678)
@@ -119,6 +119,29 @@ class YtdInspectorTest {
             putU32(it, 8, 0x08000001)
             putU32(it, 12, 0x08000000)
             compressed.copyInto(it, 16, 0, length)
+        }
+    }
+
+    @Test fun decodesFirstMipOfLinearDxt1TextureToRgba() {
+        val redBlock = byteArrayOf(0x00, 0xF8.toByte(), 0, 0, 0, 0, 0, 0)
+        val decoded = YtdInspector.decodeFirstMip(sampleYtd(graphicsBlock = redBlock), 0)
+        assertEquals("vehicle_diffuse", decoded.name)
+        assertEquals(4, decoded.width)
+        assertEquals(4, decoded.height)
+        assertEquals("DXT1", decoded.format)
+        assertEquals(64, decoded.rgba.size)
+        assertEquals(255, decoded.rgba[0].toInt() and 255)
+        assertEquals(0, decoded.rgba[1].toInt() and 255)
+        assertEquals(0, decoded.rgba[2].toInt() and 255)
+        assertEquals(255, decoded.rgba[3].toInt() and 255)
+    }
+
+    @Test fun rejectsInvalidTextureIndexForDecode() {
+        try {
+            YtdInspector.decodeFirstMip(sampleYtd(), 1)
+            throw AssertionError("Expected invalid texture index rejection")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("outside the YTD dictionary"))
         }
     }
 }
