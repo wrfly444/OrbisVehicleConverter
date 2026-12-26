@@ -11,11 +11,11 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - Bounded recursive indexing of nested RPF7 archives (up to five levels).
 - Bounded raw-byte extraction for resource entries; this does not decode YFT/YTD.
 - Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
-- Unit tests for a synthetic RPF7 archive, malformed headers, encrypted-table rejection and META field scanning.
+- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds and META field scanning.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
-This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads or extract resource files, decode RSC7/YFT/YTD resources, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
+This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads or decode RSC7/YFT/YTD resources. Resource entries can only be copied as raw bytes, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
 
 The Android prototype currently limits selected files to 32 MiB in memory. Large archives need a streaming/random-access implementation before they can be handled safely.
 
