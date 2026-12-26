@@ -87,6 +87,13 @@ class YtdInspectorTest {
         }
     }
 
+    @Test fun reportsYtdMetadataThroughAssetInspector() {
+        val result = AssetInspector.inspect(sampleYtd(), "vehicle.ytd")
+        assertTrue(result.contains("YTD texture dictionary (read-only)"))
+        assertTrue(result.contains("vehicle_diffuse"))
+        assertTrue(result.contains("texture pixels have not been decoded"))
+    }
+
     @Test fun rejectsTexturePointerArrayInGraphicsSegment() {
         val bytes = sampleYtd()
         val resource = Rsc7ResourceReader.parse(bytes)
