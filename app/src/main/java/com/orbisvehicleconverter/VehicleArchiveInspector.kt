@@ -16,16 +16,16 @@ data class VehicleArchiveReport(
         appendLine("Entries: $entryCount")
         appendLine("Expanded data scanned: $expandedBytes bytes")
         appendLine()
-        appendLine("Vehicle model files (.yft/.ydr): \${modelFiles.size}")
+        appendLine("Vehicle model files (.yft/.ydr): ${modelFiles.size}")
         modelFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Texture files (.ytd): \${textureFiles.size}")
+        appendLine("Texture files (.ytd): ${textureFiles.size}")
         textureFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Metadata files: \${metaFiles.size}")
+        appendLine("Metadata files: ${metaFiles.size}")
         metaFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Other files: \${otherFiles.size}")
+        appendLine("Other files: ${otherFiles.size}")
         otherFiles.take(40).forEach { appendLine("  $it") }
         appendLine()
-        append("This is archive intake and inventory only; no PC-to-PS4 conversion or DLC.RPF export has been performed.")
+        append("Inventory only: assets have not been converted and no PS4 DLC.RPF was created.")
     }
 }
 
@@ -69,11 +69,10 @@ object VehicleArchiveInspector {
                             throw IllegalArgumentException("Expanded archive exceeds 128 MiB scan limit.")
                         }
                     }
-                    val lower = name.lowercase()
-                    when {
-                        lower.endsWith(".yft") || lower.endsWith(".ydr") -> models.add(name)
-                        lower.endsWith(".ytd") -> textures.add(name)
-                        lower.endsWith(".meta") || lower.endsWith(".xml") -> metadata.add(name)
+                    when (name.substringAfterLast('.', "").lowercase()) {
+                        "yft", "ydr" -> models.add(name)
+                        "ytd" -> textures.add(name)
+                        "meta", "xml" -> metadata.add(name)
                         else -> other.add(name)
                     }
                 }
