@@ -1,6 +1,9 @@
 package com.orbisvehicleconverter
 
 import android.app.Activity
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.widget.FrameLayout
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Canvas
@@ -164,11 +167,85 @@ class MainActivity : Activity() {
         }
         page.addView(footer)
 
-        setContentView(ScrollView(this).apply {
+        val content = ScrollView(this).apply {
             setBackgroundColor(bg)
             isFillViewport = true
             addView(page)
-        })
+        }
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(bg)
+            addView(content, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+        }
+        setContentView(root)
+        showWelcomeAnimation(root)
+    }
+
+
+    private fun showWelcomeAnimation(root: FrameLayout) {
+        val splash = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(bg)
+            alpha = 0f
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            addView(pixelMark(), LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(112)
+            ))
+            addView(TextView(this@MainActivity).apply {
+                text = "أداة ورفلي"
+                textSize = 30f
+                typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                setTextColor(pale)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, dp(8))
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "PIXEL GARAGE  •  WRFLY"
+                textSize = 11f
+                letterSpacing = 0.18f
+                typeface = Typeface.MONOSPACE
+                setTextColor(green)
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "جاري تجهيز المرآب..."
+                textSize = 12f
+                setTextColor(muted)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(22), 0, 0)
+            })
+        }
+        root.addView(splash, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        splash.translationY = dp(16).toFloat()
+        splash.scaleX = 0.94f
+        splash.scaleY = 0.94f
+        splash.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(360L)
+            .withEndAction {
+                root.postDelayed({
+                    splash.animate()
+                        .alpha(0f)
+                        .translationY(-dp(8).toFloat())
+                        .setDuration(220L)
+                        .setListener(object : AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: Animator) {
+                                root.removeView(splash)
+                            }
+                        })
+                        .start()
+                }, 520L)
+            }
+            .start()
     }
 
     private fun pixelMark(): View = object : View(this) {
