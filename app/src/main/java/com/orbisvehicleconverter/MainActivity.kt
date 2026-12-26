@@ -26,7 +26,7 @@ class MainActivity : Activity() {
     private lateinit var extractButton: Button
     private lateinit var statusLabel: TextView
     private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    private var selectedZipUri: Uri? = null
+    private var selectedArchiveUri: Uri? = null
 
     private val bg = Color.rgb(7, 19, 13)
     private val panel = Color.rgb(13, 34, 22)
@@ -102,7 +102,7 @@ class MainActivity : Activity() {
             setTextColor(muted)
             setPadding(0, 0, 0, dp(8))
         }
-        chooseButton = pixelButton("اختيار ملف مضغوط  ＋", true).apply {
+        chooseButton = pixelButton("اختيار ملف ZIP / RAR / 7Z  ＋", true).apply {
             setOnClickListener { openPicker() }
         }
         val extractCaption = TextView(this).apply {
@@ -146,7 +146,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(0, dp(12), 0, 0)
-            text = "اختر ملف ZIP لفحص محتوياته.\\n\\nالمحرك المستهدف: ${OrbxEngineProfile.V1_4.label}\\nإصدار اللعبة: 1.56 مدعوم حسب وصف Orbx v1.4.\\n\\nالفحص والاستخراج الآمن متاحان.\\nتحويل ملفات الموديل والخامات وتجهيز DLC ما زال قيد التطوير."
+            text = "اختر ملف ZIP أو RAR أو 7Z لفحص محتوياته.\\n\\nالمحرك المستهدف: ${OrbxEngineProfile.V1_4.label}\\nإصدار اللعبة: 1.56 مدعوم حسب وصف Orbx v1.4.\\n\\nالفحص والاستخراج الآمن متاحان.\\nتحويل ملفات الموديل والخامات وتجهيز DLC ما زال قيد التطوير."
         }
         statusCard.addView(statusLabel)
         statusCard.addView(report)
@@ -250,7 +250,7 @@ class MainActivity : Activity() {
     }
 
     private fun chooseExtractionFolder() {
-        if (selectedZipUri == null) return
+        if (selectedArchiveUri == null) return
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -268,8 +268,8 @@ class MainActivity : Activity() {
         val uri = data.data!!
         when (requestCode) {
             REQUEST_PICK_FILE -> {
-                selectedZipUri = if (displayName(uri).substringAfterLast('.', "").equals("zip", true)) uri else null
-                extractButton.isEnabled = selectedZipUri != null
+                selectedArchiveUri = if (displayName(uri).substringAfterLast('.', "").lowercase() in setOf("zip", "rar", "7z")) uri else null
+                extractButton.isEnabled = selectedArchiveUri != null
                 try {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (_: SecurityException) {
@@ -303,7 +303,7 @@ class MainActivity : Activity() {
 
     private fun setBusy(busy: Boolean) {
         chooseButton.isEnabled = !busy
-        extractButton.isEnabled = !busy && selectedZipUri != null
+        extractButton.isEnabled = !busy && selectedArchiveUri != null
         statusLabel.text = if (busy) "◌  جارٍ العمل..." else "●  جاهز"
         statusLabel.setTextColor(if (busy) pale else green)
     }
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
     }
 
     private fun extractSelectedZip(folderUri: Uri) {
-        val zipUri = selectedZipUri ?: return
+        val zipUri = selectedArchiveUri ?: return
         val name = displayName(zipUri)
         setBusy(true)
         report.text = "جارٍ استخراج $name إلى المجلد المحدد..."
@@ -337,9 +337,14 @@ class MainActivity : Activity() {
                 val input = contentResolver.openInputStream(zipUri)
                     ?: throw IllegalArgumentException("Could not open the selected ZIP archive.")
                 input.use {
-                    val extracted = SafVehicleArchiveExtractor.extract(this, it, folderUri)
+                    val extension = name.substringAfterLast('.', "").lowercase()
+                    val extracted = if (extension == "zip") {
+                        SafVehicleArchiveExtractor.extract(this, it, folderUri)
+                    } else {
+                        ExternalArchiveExtractor.extract(this, it, extension, folderUri)
+                    }
                     buildString {
-                        appendLine("تم استخراج ZIP بنجاح")
+                        appendLine("تم استخراج الأرشيف بنجاح")
                         appendLine("الملفات: ${extracted.fileCount}")
                         appendLine("المجلدات: ${extracted.directoryCount}")
                         appendLine("الحجم بعد الاستخراج: ${extracted.expandedBytes} bytes")
@@ -397,7 +402,7 @@ class MainActivity : Activity() {
             } ?: "Could not open the selected ZIP archive."
 
             "rar", "7z" ->
-                "أرشيف غير مدعوم: .${name.substringAfterLast('.', "").lowercase()} — الإصدار الحالي يدعم ZIP فقط."
+                "تم التعرف على أرشيف .${name.substringAfterLast('.', "").lowercase()}\\nيمكنك فك ضغطه والبحث عن ملفات السيارة.\\nحدود الاستيراد: 256 MiB للأرشيف المضغوط، و128 MiB بعد فك الضغط."
 
             else -> contentResolver.openInputStream(uri)?.use { stream ->
                 val output = ByteArrayOutputStream()
