@@ -20,8 +20,8 @@ object VehicleArchiveExtractor {
 
     /**
      * Extracts a ZIP into a caller-provided, app-controlled directory.
-     * Existing files are never overwritten; paths are normalized and checked
-     * against the canonical destination before any output is created.
+     * Existing files are never overwritten. If an entry fails, files and
+     * directories created by this extraction are removed on a best-effort basis.
      */
     fun extract(input: InputStream, destination: File): VehicleArchiveExtractionResult {
         if (!destination.exists() && !destination.mkdirs()) {
@@ -32,63 +32,87 @@ object VehicleArchiveExtractor {
         val rootPrefix = root.path + File.separator
         val extracted = mutableListOf<String>()
         val seenPaths = mutableSetOf<String>()
+        val createdFiles = mutableListOf<File>()
+        val createdDirectories = mutableListOf<File>()
         var entries = 0
         var files = 0
         var directories = 0
         var total = 0L
 
-        ZipInputStream(input).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                entries++
-                require(entries <= MAX_ENTRIES) { "Archive contains more than $MAX_ENTRIES entries." }
-                val normalized = normalizeEntryPath(entry.name)
-                require(seenPaths.add(normalized)) { "Duplicate archive path rejected: $normalized" }
+        try {
+            ZipInputStream(input).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries++
+                    require(entries <= MAX_ENTRIES) { "Archive contains more than $MAX_ENTRIES entries." }
+                    val normalized = normalizeEntryPath(entry.name)
+                    require(seenPaths.add(normalized)) { "Duplicate archive path rejected: $normalized" }
 
-                val output = File(root, normalized).canonicalFile
-                require(output.path.startsWith(rootPrefix)) {
-                    "Unsafe archive path rejected: ${entry.name}"
-                }
-
-                if (entry.isDirectory) {
-                    if (!output.exists()) {
-                        require(output.mkdirs()) { "Could not create directory: $normalized" }
+                    val output = File(root, normalized).canonicalFile
+                    require(output.path.startsWith(rootPrefix)) {
+                        "Unsafe archive path rejected: ${entry.name}"
                     }
-                    require(output.isDirectory) { "A file blocks directory creation: $normalized" }
-                    directories++
-                } else {
-                    val parent = output.parentFile
-                        ?: throw IllegalArgumentException("Archive entry has no parent directory.")
-                    if (!parent.exists()) {
-                        require(parent.mkdirs()) { "Could not create directory for: $normalized" }
-                    }
-                    require(parent.isDirectory) { "Parent path is not a directory: $normalized" }
-                    require(!output.exists()) { "Output file already exists: $normalized" }
 
-                    var entryBytes = 0L
-                    BufferedOutputStream(FileOutputStream(output, false)).use { sink ->
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = zip.read(buffer)
-                            if (count < 0) break
-                            entryBytes += count
-                            total += count
-                            require(entryBytes <= MAX_ENTRY_BYTES) {
-                                "Entry exceeds 32 MiB extraction limit: $normalized"
+                    if (entry.isDirectory) {
+                        ensureDirectory(output, root, createdDirectories)
+                        directories++
+                    } else {
+                        val parent = output.parentFile
+                            ?: throw IllegalArgumentException("Archive entry has no parent directory.")
+                        ensureDirectory(parent, root, createdDirectories)
+                        require(!output.exists()) { "Output file already exists: $normalized" }
+                        require(output.createNewFile()) { "Could not create output file: $normalized" }
+                        createdFiles.add(output)
+
+                        var entryBytes = 0L
+                        BufferedOutputStream(FileOutputStream(output, false)).use { sink ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = zip.read(buffer)
+                                if (count < 0) break
+                                entryBytes += count
+                                total += count
+                                require(entryBytes <= MAX_ENTRY_BYTES) {
+                                    "Entry exceeds 32 MiB extraction limit: $normalized"
+                                }
+                                require(total <= MAX_TOTAL_BYTES) {
+                                    "Expanded archive exceeds 128 MiB extraction limit."
+                                }
+                                sink.write(buffer, 0, count)
                             }
-                            require(total <= MAX_TOTAL_BYTES) {
-                                "Expanded archive exceeds 128 MiB extraction limit."
-                            }
-                            sink.write(buffer, 0, count)
                         }
+                        files++
+                        extracted.add(normalized)
                     }
-                    files++
-                    extracted.add(normalized)
+                    zip.closeEntry()
                 }
-                zip.closeEntry()
             }
+        } catch (failure: Exception) {
+            createdFiles.asReversed().forEach { it.delete() }
+            createdDirectories.asReversed().forEach { it.delete() }
+            throw failure
         }
         return VehicleArchiveExtractionResult(files, directories, total, extracted)
+    }
+
+    private fun ensureDirectory(directory: File, root: File, created: MutableList<File>) {
+        val canonicalRoot = root.canonicalFile
+        val target = directory.canonicalFile
+        val prefix = canonicalRoot.path + File.separator
+        require(target.path == canonicalRoot.path || target.path.startsWith(prefix)) {
+            "Unsafe extraction directory rejected: ${directory.path}"
+        }
+        if (target.exists()) {
+            require(target.isDirectory) { "A file blocks directory creation: ${target.path}" }
+            return
+        }
+        val parent = target.parentFile
+            ?: throw IllegalArgumentException("Extraction directory has no parent.")
+        if (parent != target) ensureDirectory(parent, canonicalRoot, created)
+        require(target.mkdir() || target.isDirectory) {
+            "Could not create directory: ${target.path}"
+        }
+        if (target !in created) created.add(target)
     }
 
     internal fun normalizeEntryPath(rawName: String): String {
