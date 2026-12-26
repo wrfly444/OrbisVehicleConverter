@@ -5,8 +5,9 @@ An Android/Kotlin prototype for inspecting GTA V vehicle packages and preparing 
 ## Current capabilities
 
 - Android document picker for local files.
-- ZIP vehicle-package inventory without extracting files to disk.
-- Safe ZIP extraction into a user-selected Android folder using the Storage Access Framework.
+- ZIP, RAR and 7Z vehicle-package intake and bounded extraction into a user-selected Android folder using the Storage Access Framework.
+- Automatic grouping and completeness assessment of likely vehicle assets, including nested archive detection.
+- Bounded read-only structural inspection of a sample of extracted YFT/YTD/YDR/YDD/YBN/OTD resources.
 - ZIP path traversal checks, duplicate-path and overwrite protection, and bounded extraction: 5,000 entries, 32 MiB per entry, and 128 MiB total expanded data.
 - Inventory of vehicle model files (`.yft`, `.ydr`), textures (`.ytd`), META/XML files, and other entries.
 - Background archive/file inspection and extraction so long operations do not run on the Android UI thread.
@@ -28,7 +29,7 @@ The target is **Orbx Engine v1.4**, not an Orbis/PS4 file-format converter. The 
 
 **This project is not yet a PC-to-Orbx vehicle converter.** ZIP intake and extraction are implemented, and some asset metadata can be inspected, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
 
-RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons or physics. YTD support reports legacy dictionary metadata and selected pointer bounds only. The standalone BC1 decoder accepts linear block data, but Orbis PS4 payloads are tiled and are not yet untiled or exported by the app. None of these parsers has yet been validated against a representative set of real vehicle mods and known-good PS4 assets.
+RAR and 7Z import is implemented using Junrar and Apache Commons Compress, with a 256 MiB compressed-input cap, 5,000-entry cap, 32 MiB per-file cap and 128 MiB expanded-data cap. Encrypted archives and unsupported RAR variants may fail. Real-world RAR/7Z extraction still needs validation with representative files. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons or physics. YTD support reports legacy dictionary metadata and selected pointer bounds only. The standalone BC1 decoder accepts linear block data, but Orbis PS4 payloads are tiled and are not yet untiled or exported by the app. None of these parsers has yet been validated against a representative set of real vehicle mods and known-good PS4 assets.
 
 Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. ZIP extraction intentionally refuses entries above the safety limits.
 
@@ -47,11 +48,11 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 
 ## Roadmap
 
-1. Add broader archive-format support for RAR/7Z after selecting and validating suitable Android libraries.
-2. Validate PC vehicle parsers against real Legacy vehicle mods.
+1. Validate RAR/7Z extraction with representative real archives, including RAR5 and solid 7Z files.
+2. Validate PC vehicle parsers against real Legacy vehicle mods and broaden structural inspection.
 3. Decode model geometry, vertex attributes, materials, skeletons and physics.
 4. Decode and convert texture payloads into the exact formats expected by the target game build.
-5. Build an Orbx-compatible DLC RPF layout and required metadata files.
+5. Build an Orbx-compatible DLC RPF layout and required metadata files from verified format specifications.
 6. Generate or update the Orbx-supported DLC list/configuration entry where required.
 7. Validate every generated archive and asset against known-good PS4/Orbx samples before claiming in-game compatibility.
 
