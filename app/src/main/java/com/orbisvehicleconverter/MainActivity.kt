@@ -415,7 +415,7 @@ class MainActivity : Activity() {
         val candidates = paths.filter {
             it.substringAfterLast('.', "").lowercase() in setOf("yft", "ytd", "ydr", "ydd", "ybn", "otd")
         }.take(12)
-        if (candidates.isEmpty()) return "\\nلم يتم العثور على ملفات موارد قابلة للفحص البنيوي."
+        if (candidates.isEmpty()) return "\nلم يتم العثور على ملفات موارد قابلة للفحص البنيوي."
 
         return buildString {
             appendLine()
@@ -471,7 +471,7 @@ class MainActivity : Activity() {
 
     private fun findExtractedDocument(treeUri: Uri, relativePath: String): Uri? {
         var parentId = DocumentsContract.getTreeDocumentId(treeUri)
-        val segments = relativePath.replace('\\\\', '/').split('/').filter { it.isNotEmpty() }
+        val segments = relativePath.replace('\\', '/').split('/').filter { it.isNotEmpty() }
         for (segment in segments) {
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
             var foundId: String? = null
