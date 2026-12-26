@@ -2,10 +2,14 @@ package com.orbisvehicleconverter
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -18,46 +22,180 @@ class MainActivity : Activity() {
     private lateinit var report: TextView
     private lateinit var chooseButton: Button
     private lateinit var extractButton: Button
+    private lateinit var statusLabel: TextView
     private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var selectedZipUri: Uri? = null
 
+    private val bg = Color.rgb(7, 19, 13)
+    private val panel = Color.rgb(13, 34, 22)
+    private val green = Color.rgb(67, 220, 119)
+    private val pale = Color.rgb(190, 255, 207)
+    private val muted = Color.rgb(133, 170, 145)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this).apply {
+
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(36, 48, 36, 32)
+            setPadding(dp(18), dp(22), dp(18), dp(28))
+            setBackgroundColor(bg)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
+
+        val brand = TextView(this).apply {
+            text = "■  WRFLY TOOLS  ■"
+            textSize = 12f
+            letterSpacing = 0.16f
+            typeface = Typeface.MONOSPACE
+            setTextColor(green)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        page.addView(brand)
+
+        val hero = card()
+        hero.setPadding(dp(18), dp(22), dp(18), dp(22))
         val title = TextView(this).apply {
             text = "أداة ورفلي"
-            textSize = 24f
+            textSize = 29f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(pale)
             gravity = Gravity.CENTER
         }
-        val note = TextView(this).apply {
-            text = "Choose a vehicle ZIP package to inspect its contents and safely extract it into a folder you select."
+        val subtitle = TextView(this).apply {
+            text = "مركز تجهيز وفحص مودات المركبات"
             textSize = 14f
-            setPadding(0, 16, 0, 24)
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(14))
         }
-        chooseButton = Button(this).apply {
-            text = "Choose vehicle archive or file"
+        val pixelTag = TextView(this).apply {
+            text = "◆  PIXEL GARAGE  ◆"
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(green)
+            gravity = Gravity.CENTER
+        }
+        hero.addView(title)
+        hero.addView(subtitle)
+        hero.addView(pixelTag)
+        page.addView(hero, matchWidth())
+
+        val section = TextView(this).apply {
+            text = "ابدأ من هنا"
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(pale)
+            setPadding(0, dp(24), 0, dp(10))
+        }
+        page.addView(section)
+
+        val actions = card()
+        actions.setPadding(dp(14), dp(14), dp(14), dp(14))
+        val chooseCaption = TextView(this).apply {
+            text = "01  /  اختيار ملف السيارة"
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(8))
+        }
+        chooseButton = pixelButton("اختيار ملف مضغوط  ＋", true).apply {
             setOnClickListener { openPicker() }
         }
-        extractButton = Button(this).apply {
-            text = "Extract ZIP to selected folder"
+        val extractCaption = TextView(this).apply {
+            text = "02  /  استخراج الملفات"
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            setTextColor(muted)
+            setPadding(0, dp(16), 0, dp(8))
+        }
+        extractButton = pixelButton("استخراج ZIP إلى مجلد", false).apply {
             isEnabled = false
             setOnClickListener { chooseExtractionFolder() }
         }
-        report = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, 24, 0, 0)
-            text = "Ready. ZIP inventory and bounded extraction are available. PC-to-PS4 conversion/export is not implemented yet."
+        actions.addView(chooseCaption)
+        actions.addView(chooseButton, matchWidth())
+        actions.addView(extractCaption)
+        actions.addView(extractButton, matchWidth())
+        page.addView(actions, matchWidth())
+
+        val statusHeader = TextView(this).apply {
+            text = "حالة العملية"
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(pale)
+            setPadding(0, dp(22), 0, dp(10))
         }
-        layout.addView(title)
-        layout.addView(note)
-        layout.addView(chooseButton)
-        layout.addView(extractButton)
-        layout.addView(report)
-        setContentView(ScrollView(this).apply { addView(layout) })
+        page.addView(statusHeader)
+
+        val statusCard = card()
+        statusCard.setPadding(dp(14), dp(14), dp(14), dp(14))
+        statusLabel = TextView(this).apply {
+            text = "●  جاهز لاستقبال ملف"
+            textSize = 13f
+            typeface = Typeface.MONOSPACE
+            setTextColor(green)
+        }
+        report = TextView(this).apply {
+            textSize = 13f
+            typeface = Typeface.MONOSPACE
+            setTextColor(pale)
+            setTextIsSelectable(true)
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            setPadding(0, dp(12), 0, 0)
+            text = "اختر ملف ZIP لفحص محتوياته.\n\nالفحص والاستخراج الآمن متاحان.\nتحويل ملفات الكمبيوتر إلى صيغ PS4 وبناء DLC لم يكتمل بعد."
+        }
+        statusCard.addView(statusLabel)
+        statusCard.addView(report)
+        page.addView(statusCard, matchWidth())
+
+        val footer = TextView(this).apply {
+            text = "WRFLY  •  BUILD 0.1  •  GREEN PIXEL EDITION"
+            textSize = 10f
+            typeface = Typeface.MONOSPACE
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(22), 0, 0)
+        }
+        page.addView(footer)
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(bg)
+            isFillViewport = true
+            addView(page)
+        })
     }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = shape(panel, green, 2)
+    }
+
+    private fun pixelButton(label: String, primary: Boolean): Button = Button(this).apply {
+        text = label
+        textSize = 14f
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        isAllCaps = false
+        setTextColor(if (primary) bg else pale)
+        background = shape(if (primary) green else Color.rgb(22, 54, 34), if (primary) pale else green, 2)
+        minHeight = dp(54)
+        stateListAnimator = null
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+    }
+
+    private fun shape(color: Int, stroke: Int, width: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(3).toFloat()
+            setStroke(dp(width), stroke)
+        }
+
+    private fun matchWidth() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT
+    )
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun openPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -123,17 +261,19 @@ class MainActivity : Activity() {
     private fun setBusy(busy: Boolean) {
         chooseButton.isEnabled = !busy
         extractButton.isEnabled = !busy && selectedZipUri != null
+        statusLabel.text = if (busy) "◌  جارٍ العمل..." else "●  جاهز"
+        statusLabel.setTextColor(if (busy) pale else green)
     }
 
     private fun inspect(uri: Uri) {
         val name = displayName(uri)
         setBusy(true)
-        report.text = "Scanning $name…"
+        report.text = "جارٍ فحص $name ..."
         scanExecutor.execute {
             val result = try {
                 inspectSelectedFile(uri, name)
             } catch (e: Exception) {
-                "Inspection failed: ${e.message ?: e.javaClass.simpleName}"
+                "فشل الفحص: ${e.message ?: e.javaClass.simpleName}"
             }
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
@@ -148,7 +288,7 @@ class MainActivity : Activity() {
         val zipUri = selectedZipUri ?: return
         val name = displayName(zipUri)
         setBusy(true)
-        report.text = "Extracting $name into the selected folder…"
+        report.text = "جارٍ استخراج $name إلى المجلد المحدد..."
         scanExecutor.execute {
             val result = try {
                 val input = contentResolver.openInputStream(zipUri)
@@ -156,20 +296,20 @@ class MainActivity : Activity() {
                 input.use {
                     val extracted = SafVehicleArchiveExtractor.extract(this, it, folderUri)
                     buildString {
-                        appendLine("ZIP extraction completed")
-                        appendLine("Files written: ${extracted.fileCount}")
-                        appendLine("Directory entries processed: ${extracted.directoryCount}")
-                        appendLine("Expanded data written: ${extracted.expandedBytes} bytes")
+                        appendLine("تم استخراج ZIP بنجاح")
+                        appendLine("الملفات: ${extracted.fileCount}")
+                        appendLine("المجلدات: ${extracted.directoryCount}")
+                        appendLine("الحجم بعد الاستخراج: ${extracted.expandedBytes} bytes")
                         appendLine()
-                        appendLine("First extracted paths:")
+                        appendLine("أول المسارات:")
                         extracted.extractedFiles.take(80).forEach { appendLine("  $it") }
-                        if (extracted.fileCount > 80) appendLine("…and ${extracted.fileCount - 80} more files.")
+                        if (extracted.fileCount > 80) appendLine("... و ${extracted.fileCount - 80} ملف آخر.")
                         appendLine()
-                        append("Extraction only. PC assets have not been converted to PS4 formats.")
+                        append("استخراج فقط؛ لم يتم تحويل أصول الكمبيوتر إلى صيغ PS4.")
                     }
                 }
             } catch (e: Exception) {
-                "Extraction failed: ${e.message ?: e.javaClass.simpleName}"
+                "فشل الاستخراج: ${e.message ?: e.javaClass.simpleName}"
             }
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
@@ -187,7 +327,7 @@ class MainActivity : Activity() {
             } ?: "Could not open the selected ZIP archive."
 
             "rar", "7z" ->
-                "Unsupported archive: .${name.substringAfterLast('.', "").lowercase()}. This build currently supports ZIP archives only."
+                "أرشيف غير مدعوم: .${name.substringAfterLast('.', "").lowercase()} — الإصدار الحالي يدعم ZIP فقط."
 
             else -> contentResolver.openInputStream(uri)?.use { stream ->
                 val output = ByteArrayOutputStream()
@@ -198,7 +338,7 @@ class MainActivity : Activity() {
                     if (read < 0) break
                     total += read
                     if (total > 32 * 1024 * 1024) {
-                        return "File exceeds the 32 MiB read-only inspection limit."
+                        return "الملف أكبر من حد الفحص الحالي (32 MiB)."
                     }
                     output.write(buffer, 0, read)
                 }
