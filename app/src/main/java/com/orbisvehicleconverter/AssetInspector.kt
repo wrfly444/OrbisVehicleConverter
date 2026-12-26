@@ -87,6 +87,15 @@ object AssetInspector {
                                 appendLine("      Vertex buffer: ${geometry.vertexBufferSegment ?: "invalid"} offset=${geometry.vertexBufferOffset ?: "?"}, remaining=${geometry.vertexBufferAvailableBytes ?: "?"} bytes")
                                 appendLine("      Index buffer: ${geometry.indexBufferSegment ?: "invalid"} offset=${geometry.indexBufferOffset ?: "?"}, remaining=${geometry.indexBufferAvailableBytes ?: "?"} bytes")
                                 appendLine("      Valid pointers: vertex=${geometry.vertexBufferValid}, index=${geometry.indexBufferValid}")
+                                geometry.vertexBuffer?.let { vertex ->
+                                    appendLine("      Vertex data: stride=${vertex.stride}, count=${vertex.count}, required=${vertex.requiredBytes} bytes, available=${vertex.availableBytes ?: "?"}, valid=${vertex.valid}")
+                                    vertex.declaration?.let { declaration ->
+                                        appendLine("      Vertex declaration: channels=${declaration.channelCount}, present=${declaration.presentChannels}, declared stride=${declaration.stride}, computed stride=${declaration.computedStride}, valid=${declaration.valid}")
+                                    }
+                                }
+                                geometry.indexBuffer?.let { index ->
+                                    appendLine("      Index data: count=${index.count} (16-bit), required=${index.requiredBytes} bytes, available=${index.availableBytes ?: "?"}, valid=${index.valid}")
+                                }
                             }
                         }
                         drawable.warnings.forEach { appendLine("Drawable warning: $it") }
