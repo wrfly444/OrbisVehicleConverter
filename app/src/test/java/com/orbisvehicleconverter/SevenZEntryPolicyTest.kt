@@ -6,23 +6,24 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class SevenZEntryPolicyTest {
-    @Test fun acceptsRegularFileWithinDeclaredSizeLimit() {
+    @Test fun acceptsRegularFile {
         val entry = SevenZArchiveEntry().apply {
             setName("cars/sultan.yft")
             setSize(1024)
         }
 
-        SevenZEntryPolicy.validate(entry, 32L * 1024 * 1024)
+        SevenZEntryPolicy.validate(entry)
         assertEquals("cars/sultan.yft", entry.name)
     }
 
-    @Test fun rejectsEntryWhoseDeclaredSizeExceedsLimit() {
+    @Test fun acceptsLargeDeclaredAssetWithoutFixedSizeCeiling() {
         val entry = SevenZArchiveEntry().apply {
-            setName("cars/oversized.yft")
-            setSize(33L * 1024 * 1024)
+            setName("cars/large_texture.ytd")
+            setSize(2L * 1024 * 1024 * 1024)
         }
 
-        expectRejected { SevenZEntryPolicy.validate(entry, 32L * 1024 * 1024) }
+        SevenZEntryPolicy.validate(entry)
+        assertEquals("cars/large_texture.ytd", entry.name)
     }
 
     @Test fun rejectsSevenZipAntiItems() {
