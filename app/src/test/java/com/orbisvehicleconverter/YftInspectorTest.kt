@@ -24,7 +24,7 @@ class YftInspectorTest {
         putU32(data, offset, java.lang.Float.floatToRawIntBits(value))
 
     private fun sampleYft(version: Int = 162, withExtra: Boolean = false): ByteArray {
-        val system = ByteArray(2048)
+        val system = ByteArray(4096)
         putF32(system, 0x20, 1f)
         putF32(system, 0x24, 2f)
         putF32(system, 0x28, 3f)
@@ -124,10 +124,10 @@ class YftInspectorTest {
         assertEquals(12, high.geometries[0].vertexBuffer?.declaration?.computedStride)
         assertEquals("SYSTEM", high.geometries[0].vertexBufferSegment)
         assertEquals(0x540, high.geometries[0].vertexBufferOffset)
-        assertEquals(2048 - 0x540, high.geometries[0].vertexBufferAvailableBytes)
+        assertEquals(4096 - 0x540, high.geometries[0].vertexBufferAvailableBytes)
         assertEquals("SYSTEM", high.geometries[0].indexBufferSegment)
         assertEquals(0x580, high.geometries[0].indexBufferOffset)
-        assertEquals(2048 - 0x580, high.geometries[0].indexBufferAvailableBytes)
+        assertEquals(4096 - 0x580, high.geometries[0].indexBufferAvailableBytes)
         assertTrue(high.valid)
         assertTrue(report.drawable.warnings.isEmpty())
     }
