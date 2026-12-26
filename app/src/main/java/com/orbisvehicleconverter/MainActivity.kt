@@ -10,9 +10,14 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var report: TextView
+    private lateinit var chooseButton: Button
+    private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,22 +31,22 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val note = TextView(this).apply {
-            text = "Select a vehicle ZIP package to scan its contents, or inspect an RPF7 / META file."
+            text = "Choose a vehicle ZIP package to inspect its contents, or select an RPF7, YFT, YTD or META file."
             textSize = 14f
             setPadding(0, 16, 0, 24)
         }
-        val choose = Button(this).apply {
+        chooseButton = Button(this).apply {
             text = "Choose vehicle archive or file"
             setOnClickListener { openPicker() }
         }
         report = TextView(this).apply {
             textSize = 14f
             setPadding(0, 24, 0, 0)
-            text = "ZIP vehicle-package scanning is available. Conversion to PS4 DLC.RPF is not implemented yet."
+            text = "Ready. ZIP inventory and read-only asset inspection are available. PS4 conversion/export is not implemented yet."
         }
         layout.addView(title)
         layout.addView(note)
-        layout.addView(choose)
+        layout.addView(chooseButton)
         layout.addView(report)
         setContentView(ScrollView(this).apply { addView(layout) })
     }
@@ -74,22 +79,34 @@ class MainActivity : Activity() {
 
     private fun inspect(uri: Uri) {
         val name = displayName(uri)
-        try {
-            when (name.substringAfterLast('.', "").lowercase()) {
-                "zip" -> {
-                    val result = contentResolver.openInputStream(uri)?.use {
-                        VehicleArchiveInspector.inspectZip(it)
-                    }
-                    report.text = result?.format() ?: "Could not open the selected ZIP archive."
-                    return
-                }
-                "rar", "7z" -> {
-                    report.text = "This archive type is not supported yet. Current archive intake supports ZIP only; RAR and 7Z support is planned."
-                    return
+        chooseButton.isEnabled = false
+        report.text = "Scanning $name…"
+        scanExecutor.execute {
+            val result = try {
+                inspectSelectedFile(uri, name)
+            } catch (e: Exception) {
+                "Inspection failed: ${e.message ?: e.javaClass.simpleName}"
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    report.text = result
+                    chooseButton.isEnabled = true
                 }
             }
-            contentResolver.openInputStream(uri)?.use { stream ->
-                val output = java.io.ByteArrayOutputStream()
+        }
+    }
+
+    private fun inspectSelectedFile(uri: Uri, name: String): String {
+        return when (name.substringAfterLast('.', "").lowercase()) {
+            "zip" -> contentResolver.openInputStream(uri)?.use {
+                VehicleArchiveInspector.inspectZip(it).format()
+            } ?: "Could not open the selected ZIP archive."
+
+            "rar", "7z" ->
+                "Unsupported archive: .${name.substringAfterLast('.', "").lowercase()}. This build currently supports ZIP archives only."
+
+            else -> contentResolver.openInputStream(uri)?.use { stream ->
+                val output = ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
                 var total = 0
                 while (true) {
@@ -97,17 +114,17 @@ class MainActivity : Activity() {
                     if (read < 0) break
                     total += read
                     if (total > 32 * 1024 * 1024) {
-                        report.text = "File exceeds the 32 MiB inspection limit in this prototype."
-                        return
+                        return "File exceeds the 32 MiB read-only inspection limit."
                     }
                     output.write(buffer, 0, read)
                 }
-                report.text = "File: $name\\n\\n" + AssetInspector.inspect(output.toByteArray(), name)
-            } ?: run {
-                report.text = "Could not open the selected file."
-            }
-        } catch (e: Exception) {
-            report.text = "Inspection failed: ${e.message ?: e.javaClass.simpleName}"
+                "File: $name\n\n" + AssetInspector.inspect(output.toByteArray(), name)
+            } ?: "Could not open the selected file."
         }
+    }
+
+    override fun onDestroy() {
+        scanExecutor.shutdownNow()
+        super.onDestroy()
     }
 }
