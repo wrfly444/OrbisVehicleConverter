@@ -22,7 +22,7 @@ object MetaInspector {
         val warnings = mutableListOf<String>()
         if (tags.isEmpty()) warnings.add("No XML-style tags found.")
         if (!scanText.trimStart().startsWith("<")) warnings.add("Content does not begin with an XML element.")
-        if (text.contains("<!")) warnings.add("XML declarations are not interpreted.")
+        if (Regex("""<!DOCTYPE\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) warnings.add("DOCTYPE declarations are skipped.")
         return Report(tags.firstOrNull { it != "Item" && it != "item" }, tags.size, found, warnings)
     }
 }
