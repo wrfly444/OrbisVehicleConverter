@@ -528,6 +528,8 @@ class MainActivity : Activity() {
                             val assessment = VehiclePackageAssessment.evaluate(group)
                             appendLine("المجموعة: ${group.key}")
                             appendLine("  التقييم: ${assessment.label}")
+                            appendLine("  مرحلة المعالجة: ${assessment.conversionStage}")
+                            appendLine("  إنشاء حزمة Orbx: ${if (assessment.canBuildOrbxPackage) "متاح" else "غير متاح بعد"}")
                             appendLine("  ملفات الموديل: ${group.models.size}")
                             group.models.take(12).forEach { appendLine("    $it") }
                             appendLine("  ملفات الخامات: ${group.textures.size}")
