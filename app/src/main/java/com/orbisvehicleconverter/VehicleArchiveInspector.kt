@@ -25,7 +25,27 @@ data class VehicleArchiveReport(
         appendLine("Other files: ${otherFiles.size}")
         otherFiles.take(40).forEach { appendLine("  $it") }
         appendLine()
-        append("Inventory only: assets have not been converted and no PS4 DLC.RPF was created.")
+        val discovery = VehicleAssetDiscovery.discover(modelFiles + textureFiles + metaFiles + otherFiles)
+        appendLine("Automatically grouped vehicle packages: ${discovery.groups.size}")
+        discovery.groups.take(40).forEach { group ->
+            appendLine()
+            appendLine("Package: ${group.key} (priority ${group.score})")
+            appendLine("  Models: ${group.models.size}")
+            group.models.take(12).forEach { appendLine("    $it") }
+            appendLine("  Textures: ${group.textures.size}")
+            group.textures.take(12).forEach { appendLine("    $it") }
+            appendLine("  Metadata: ${group.metadata.size}")
+            group.metadata.take(8).forEach { appendLine("    $it") }
+            appendLine("  Supporting assets: ${group.supporting.size}")
+            group.supporting.take(8).forEach { appendLine("    $it") }
+        }
+        if (discovery.unsupportedArchives.isNotEmpty()) {
+            appendLine()
+            appendLine("Nested RAR/7Z archives need a dedicated extractor:")
+            discovery.unsupportedArchives.take(20).forEach { appendLine("  $it") }
+        }
+        appendLine()
+        append("Discovery only: the app identifies and groups likely vehicle assets. PC-to-PS4 conversion and DLC.RPF building are not implemented yet.")
     }
 }
 
