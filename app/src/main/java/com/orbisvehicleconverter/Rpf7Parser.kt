@@ -66,10 +66,12 @@ object Rpf7Parser {
         val expected = entry.unpacked.toInt()
         val start = entry.offset
         val storedLength = if (entry.stored == 0L) entry.unpacked else entry.stored
-        require(start >= 0L && storedLength >= 0L && start + storedLength <= archiveBytes.size.toLong()) {
+        require(start >= 0L && storedLength >= 0L && start <= archiveBytes.size.toLong() &&
+            storedLength <= archiveBytes.size.toLong() - start) {
             "Binary entry payload points outside the archive."
         }
-        val source = archiveBytes.copyOfRange(start.toInt(), (start + storedLength).toInt())
+        val end = start + storedLength // Safe after the subtraction-based bounds check.
+        val source = archiveBytes.copyOfRange(start.toInt(), end.toInt())
         if (entry.stored == 0L) {
             require(source.size == expected) { "Uncompressed entry size does not match its metadata." }
             return source
