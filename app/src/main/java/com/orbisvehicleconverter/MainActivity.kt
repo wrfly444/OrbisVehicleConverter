@@ -151,7 +151,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(0, dp(12), 0, 0)
-            text = "اختر ملف ZIP أو RAR أو 7Z لفحص محتوياته.\\n\\nالمحرك المستهدف: ${OrbxEngineProfile.V1_4.label}\\nإصدار اللعبة: 1.56 مدعوم حسب وصف Orbx v1.4.\\n\\nالفحص والاستخراج الآمن متاحان.\\nتحويل ملفات الموديل والخامات وتجهيز DLC ما زال قيد التطوير."
+            text = "اختر ملف ZIP أو RAR أو 7Z لفحص محتوياته.\n\nالمحرك المستهدف: ${OrbxEngineProfile.V1_4.label}\nإصدار اللعبة: 1.56 مدعوم حسب وصف Orbx v1.4.\n\nالفحص والاستخراج الآمن متاحان.\nتحويل ملفات الموديل والخامات وتجهيز DLC ما زال قيد التطوير."
         }
         statusCard.addView(statusLabel)
         statusCard.addView(report)
@@ -578,7 +578,7 @@ class MainActivity : Activity() {
             } ?: "Could not open the selected ZIP archive."
 
             "rar", "7z" ->
-                "تم التعرف على أرشيف .${name.substringAfterLast('.', "").lowercase()}\\nيمكنك فك ضغطه والبحث عن ملفات السيارة.\\nلا يوجد حد حجم ثابت للأرشيف أو ملفات السيارة؛ يعتمد الاستخراج على المساحة المتوفرة بالجهاز."
+                "تم التعرف على أرشيف .${name.substringAfterLast('.', "").lowercase()}\nيمكنك فك ضغطه والبحث عن ملفات السيارة.\nلا يوجد حد حجم ثابت للأرشيف أو ملفات السيارة؛ يعتمد الاستخراج على المساحة المتوفرة بالجهاز."
 
             else -> contentResolver.openInputStream(uri)?.use { stream ->
                 val output = ByteArrayOutputStream()
