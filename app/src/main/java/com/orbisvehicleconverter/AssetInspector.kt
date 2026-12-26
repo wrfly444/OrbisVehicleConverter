@@ -7,7 +7,7 @@ object AssetInspector {
         return when {
             ext == "meta" || ext == "xml" -> inspectMeta(bytes)
             bytes.size >= 4 && bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RPF7" -> inspectRpf(bytes)
-            ext == "yft" || ext == "ytd" -> inspectRsc7(bytes, ext)
+            bytes.size >= 4 && bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RSC7" -> inspectRsc7(bytes, ext)
             else -> inspectHeader(bytes, minOf(16, bytes.size))
         }
     }
@@ -114,6 +114,17 @@ object AssetInspector {
                 } catch (e: IllegalArgumentException) {
                     append("YFT structure inspection failed: ${e.message}")
                 }
+            } else {
+                appendLine("Generic RSC7 resource inspection (read-only)")
+                appendLine("Resource type: ${resourceTypeName(resource.header.version)}")
+                appendLine("Container version: ${resource.header.version}")
+                appendLine("Decompressed system bytes: ${resource.system.size}")
+                appendLine("Decompressed graphics bytes: ${resource.graphics.size}")
+                when (ext) {
+                    "ydr", "ydd" -> if (resource.header.version != 165L) appendLine("Warning: .${ext} commonly uses resource version 165; this file reports ${resource.header.version}.")
+                    "ybn" -> if (resource.header.version != 43L) appendLine("Warning: .ybn commonly uses resource version 43; this file reports ${resource.header.version}.")
+                }
+                append("Container decompression only. Drawable, collision, map and material structures are not decoded; no PS4 conversion is performed.")
             }
         }
     } catch (e: IllegalArgumentException) {
