@@ -224,7 +224,7 @@ class MainActivity : Activity() {
 
         val root = FrameLayout(this).apply {
             setBackgroundColor(bg)
-            addView(PixelBackdrop(this), FrameLayout.LayoutParams(
+            addView(PixelBackdrop(this@MainActivity), FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
