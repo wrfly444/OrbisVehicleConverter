@@ -146,7 +146,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(0, dp(12), 0, 0)
-            text = "اختر ملف ZIP لفحص محتوياته.\\n\\nالهدف: ${OrbisTargetProfile.WRFLY_PS4_156.label}\\nحالة التوافق: قيد التحقق — لن نصدر حزمة قبل اجتياز اختبارات Orbis الفعلية.\\n\\nالفحص والاستخراج الآمن متاحان.\\nمحرك التحويل الخارجي ما زال قيد الدمج."
+            text = "اختر ملف ZIP لفحص محتوياته.\\n\\nالمحرك المستهدف: ${OrbxEngineProfile.V1_4.label}\\nإصدار اللعبة: 1.56 مدعوم حسب وصف Orbx v1.4.\\n\\nالفحص والاستخراج الآمن متاحان.\\nتحويل ملفات الموديل والخامات وتجهيز DLC ما زال قيد التطوير."
         }
         statusCard.addView(statusLabel)
         statusCard.addView(report)
@@ -371,11 +371,11 @@ class MainActivity : Activity() {
                         appendLine()
                         appendLine("تم الاكتشاف والتجميع.")
                         appendLine()
-                        appendLine("محرك خارجي قيد الدمج: GTAV Menu (ترخيص MIT).")
-                        appendLine("هدف Orbis المحدد: ${OrbisTargetProfile.WRFLY_PS4_156.label}")
-                        appendLine("حالة الهدف: غير موثّق بعد — ${OrbisTargetProfile.WRFLY_PS4_156.notes}")
-                        appendLine("تنبيه التوافق: المصدر الخارجي يدعم CUSA00411 / 01.57 فقط؛ لا نخلطه مع CUSA00419 / 01.56.")
-                        append("التحويل الفعلي وبناء حزمة Orbis ما زالا قيد التطوير، ولن تُعلن السيارة جاهزة قبل نجاح فحوص الموديل والخامات والحزمة.")
+                        appendLine("المحرك المستهدف: ${OrbxEngineProfile.V1_4.label}")
+                        appendLine("توافق إصدار اللعبة 1.56: ${OrbxEngineProfile.V1_4.supportsGameUpdate("1.56")}")
+                        appendLine("أنواع الملفات التي يذكر وصف المحرك تحميلها: ${OrbxEngineProfile.V1_4.loadableExtensions.joinToString()}")
+                        appendLine("ملاحظة: Orbx يحمّل حزم RPF/DLC RPF وملفات إعدادات محددة؛ هذا لا يعني أن ملفات YFT/YTD الخام صارت متوافقة تلقائياً.")
+                        append("التحويل الفعلي للموديل والخامات وبناء حزمة DLC متوافقة ما زال قيد التطوير.")
                     }
                 }
             } catch (e: Exception) {
