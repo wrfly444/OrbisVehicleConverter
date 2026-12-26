@@ -85,7 +85,7 @@ class OrbisTextureDictionaryInspectorTest {
     }
 
     @Test fun reportsInvalidGraphicsPayloadWithoutReadingOutsideIt() {
-        val report = OrbisTextureDictionaryInspector.inspect(sampleOtd(dataPointer = 0x600001F0L))
+        val report = OrbisTextureDictionaryInspector.inspect(sampleOtd(dataPointer = 0x60000F80L))
         val texture = report.textures.single()
         assertFalse(texture.dataValid)
         assertTrue(texture.warnings.any { it.contains("outside the graphics segment") })
