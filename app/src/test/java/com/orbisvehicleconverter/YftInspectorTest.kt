@@ -97,6 +97,12 @@ class YftInspectorTest {
         assertEquals(6L, high.geometries[0].indicesCount)
         assertEquals(4, high.geometries[0].verticesCount)
         assertTrue(high.geometries.all { it.vertexBufferValid && it.indexBufferValid && it.valid })
+        assertEquals("SYSTEM", high.geometries[0].vertexBufferSegment)
+        assertEquals(0x500, high.geometries[0].vertexBufferOffset)
+        assertEquals(2048 - 0x500, high.geometries[0].vertexBufferAvailableBytes)
+        assertEquals("SYSTEM", high.geometries[0].indexBufferSegment)
+        assertEquals(0x510, high.geometries[0].indexBufferOffset)
+        assertEquals(2048 - 0x510, high.geometries[0].indexBufferAvailableBytes)
         assertTrue(high.valid)
         assertTrue(report.drawable.warnings.isEmpty())
     }
