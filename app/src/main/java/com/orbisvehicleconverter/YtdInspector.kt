@@ -46,6 +46,49 @@ object YtdInspector {
         }
     }
 
+    data class DecodedTexture(val name: String?, val width: Int, val height: Int, val format: String, val rgba: ByteArray)
+
+    /** Decode first mip from linear BC block order; Orbis console tiling is not handled. */
+    fun decodeFirstMip(bytes: ByteArray, textureIndex: Int): DecodedTexture {
+        val resource = Rsc7ResourceReader.parse(bytes)
+        require(resource.header.version == YTD_VERSION) { "Expected legacy YTD resource version $YTD_VERSION, found ${resource.header.version}." }
+        val system = resource.system
+        require(system.size >= DICTIONARY_MIN_SIZE) { "YTD dictionary header is truncated." }
+        val pointers = Rsc7PointerReader(resource.system, resource.graphics)
+        val count = u16(system, TEXTURE_COUNT_OFFSET)
+        require(count <= MAX_TEXTURES) { "YTD texture count exceeds the $MAX_TEXTURES safety limit." }
+        require(textureIndex in 0 until count) { "Texture index is outside the YTD dictionary." }
+        val array = pointers.resolve(u64(system, TEXTURE_POINTER_OFFSET), count * POINTER_SIZE)
+            ?: throw IllegalArgumentException("YTD texture pointer array is invalid.")
+        require(array.segment == Rsc7PointerReader.Segment.SYSTEM) { "YTD texture pointer array must be in the system segment." }
+        val texture = pointers.resolve(u64(array.bytes, textureIndex * POINTER_SIZE), TEXTURE_MIN_SIZE)
+            ?: throw IllegalArgumentException("YTD texture structure is invalid.")
+        require(texture.segment == Rsc7PointerReader.Segment.SYSTEM) { "YTD texture structure must be in the system segment." }
+        val data = texture.bytes
+        val width = u16(data, WIDTH_OFFSET)
+        val height = u16(data, HEIGHT_OFFSET)
+        require(width in 1..MAX_DIMENSION && height in 1..MAX_DIMENSION) { "Texture dimensions are invalid." }
+        val format = data.copyOfRange(FORMAT_OFFSET, FORMAT_OFFSET + 4).toString(Charsets.US_ASCII)
+        val blockBytes = when (format) {
+            "DXT1" -> 8
+            "DXT3", "DXT5" -> 16
+            else -> throw IllegalArgumentException("Texture format $format is not supported by the linear BC decoder.")
+        }
+        val required = ((width + 3L) / 4L) * ((height + 3L) / 4L) * blockBytes
+        require(required <= 128L * 1024L * 1024L) { "First mip exceeds the 128 MiB decode limit." }
+        val resolved = pointers.resolve(u64(data, DATA_POINTER_OFFSET), required.toInt())
+            ?: throw IllegalArgumentException("Texture first-mip data is outside the graphics segment.")
+        require(resolved.segment == Rsc7PointerReader.Segment.GRAPHICS) { "Texture first-mip data must be in the graphics segment." }
+        val namePointer = u64(data, NAME_POINTER_OFFSET)
+        val name = if (namePointer == 0L) null else pointers.readCString(namePointer, 128)
+        val rgba = when (format) {
+            "DXT1" -> Bc1TextureDecoder.decodeLinear(resolved.bytes, width, height)
+            "DXT3" -> Bc23TextureDecoder.decodeBc2Linear(resolved.bytes, width, height)
+            else -> Bc23TextureDecoder.decodeBc3Linear(resolved.bytes, width, height)
+        }
+        return DecodedTexture(name, width, height, format, rgba)
+    }
+
     fun inspect(bytes: ByteArray): Report {
         val resource = Rsc7ResourceReader.parse(bytes)
         require(resource.header.version == YTD_VERSION) {
