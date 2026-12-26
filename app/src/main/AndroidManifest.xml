@@ -3,6 +3,7 @@
     <application
         android:allowBackup="false"
         android:label="أداة ورفلي"
+        android:icon="@drawable/wrfly_pixel_logo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
