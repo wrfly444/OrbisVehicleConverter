@@ -32,6 +32,12 @@ jobs:
           gradle-version: 8.9
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
+      - name: Print unit test failure details
+        if: always()
+        run: |
+          for report in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$report" ] && cat "$report"
+          done
       - name: Build debug APK
         run: gradle :app:assembleDebug
       - name: Upload debug APK
