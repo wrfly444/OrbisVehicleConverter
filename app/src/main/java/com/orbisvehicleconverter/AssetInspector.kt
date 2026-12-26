@@ -78,6 +78,13 @@ object AssetInspector {
                     fragment.extraDrawables.forEachIndexed { index, drawable ->
                         appendLine("  Extra #${index + 1}: ${drawable.segment ?: "invalid"} segment, offset ${drawable.offset ?: "unresolved"}")
                     }
+                    fragment.drawable?.let { drawable ->
+                        appendLine("Drawable LOD inspection (pointer lists only)")
+                        drawable.lods.forEach { lod ->
+                            appendLine("  ${lod.level}: ${lod.modelCount} model(s), ${lod.geometryCount} geometry pointer(s), valid=${lod.valid}")
+                        }
+                        drawable.warnings.forEach { appendLine("Drawable warning: $it") }
+                    }
                     appendLine("Physics child count: ${fragment.physicsChildCount?.toString() ?: "unavailable"}")
                     fragment.warnings.forEach { appendLine("Warning: $it") }
                     append("Geometry decoding, texture parsing and PS4 conversion are not implemented.")
