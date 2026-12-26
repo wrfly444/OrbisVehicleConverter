@@ -308,9 +308,9 @@ object YftInspector {
                                     val label = "$level model #${index + 1} geometry #${geometryIndex + 1}"
                                     val vertexInfo = if (vertexBufferValid) inspectVertexBuffer(pointers, vertexBufferAddress, verticesCount.toLong(), warnings, "$label vertex buffer") else null
                                     val indexInfo = if (indexBufferValid) inspectIndexBuffer(pointers, indexBufferAddress, indicesCount, warnings, "$label index buffer") else null
-                                    val geometryValid = (verticesCount == 0 || vertexBufferValid) &&
-                                        (indicesCount == 0L || indexBufferValid) &&
-                                        (vertexInfo?.valid != false) && (indexInfo?.valid != false)
+                                    val geometryValid =
+                                        (verticesCount == 0 || (vertexBufferValid && vertexInfo?.valid == true)) &&
+                                        (indicesCount == 0L || (indexBufferValid && indexInfo?.valid == true))
                                     if (!geometryValid) {
                                         warnings.add("$label has a missing, truncated, or inconsistent buffer structure.")
                                         valid = false
