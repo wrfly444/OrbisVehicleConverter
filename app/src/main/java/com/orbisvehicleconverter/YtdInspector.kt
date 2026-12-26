@@ -79,6 +79,9 @@ object YtdInspector {
         val pointerBytes = textureCount * POINTER_SIZE
         val pointerArray = pointers.resolve(texturePointer, pointerBytes)
             ?: throw IllegalArgumentException("YTD texture pointer array is outside the system segment.")
+        require(pointerArray.segment == Rsc7PointerReader.Segment.SYSTEM) {
+            "YTD texture pointer array must be in the system segment."
+        }
         val textures = ArrayList<TextureInfo>(textureCount)
         repeat(textureCount) { index ->
             val address = u64(pointerArray.bytes, index * POINTER_SIZE)
@@ -110,7 +113,7 @@ object YtdInspector {
         val height = u16(bytes, HEIGHT_OFFSET)
         val formatBytes = bytes.copyOfRange(FORMAT_OFFSET, FORMAT_OFFSET + 4)
         val format = formatBytes.toString(Charsets.US_ASCII).map {
-            if (it.code in 32..126) it else '?'
+            if (it.toInt() in 32..126) it else '?'
         }.joinToString("")
         val mipLevels = bytes[MIP_LEVELS_OFFSET].toInt() and 0xFF
         val dataPointer = u64(bytes, DATA_POINTER_OFFSET)
@@ -155,21 +158,13 @@ object YtdInspector {
             "DXT3", "DXT5", "ATI2" -> 16L
             else -> null
         }
-        val bytesPerPixel = when (format) {
-            "A8R8", "A8B8" -> 4L
-            "A8  ", "L8  " -> 1L
-            else -> null
-        }
-        if (blockBytes == null && bytesPerPixel == null) return null
+        // Unknown and numeric D3D format codes are deliberately not size-guessed.
+        if (blockBytes == null) return null
         var w = width
         var h = height
         var total = 0L
         repeat(levels) {
-            val levelBytes = if (blockBytes != null) {
-                ((w + 3L) / 4L) * ((h + 3L) / 4L) * blockBytes
-            } else {
-                w.toLong() * h.toLong() * bytesPerPixel!!
-            }
+            val levelBytes = ((w + 3L) / 4L) * ((h + 3L) / 4L) * blockBytes
             if (levelBytes > MAX_TEXTURE_BYTES - total) return null
             total += levelBytes
             w = maxOf(1, w / 2)
