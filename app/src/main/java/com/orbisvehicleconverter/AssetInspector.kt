@@ -69,6 +69,14 @@ object AssetInspector {
                 } catch (e: IllegalArgumentException) {
                     append("YTD structure inspection failed: ${e.message}")
                 }
+            } else if (ext == "otd") {
+                appendLine("Container decompression completed.")
+                appendLine()
+                try {
+                    append(OrbisTextureDictionaryInspector.inspect(bytes).format())
+                } catch (e: IllegalArgumentException) {
+                    append("Orbis OTD structure inspection failed: ${e.message}")
+                }
             } else if (ext == "yft") {
                 appendLine("Container decompression completed.")
                 appendLine()
