@@ -16,13 +16,13 @@ class Rsc7PointerReader(
         val segment: Segment
         val offset: Long
         when {
-            address and SYSTEM_BASE == SYSTEM_BASE -> {
-                segment = Segment.SYSTEM
-                offset = address - SYSTEM_BASE
-            }
-            address and GRAPHICS_BASE == GRAPHICS_BASE -> {
+            (address and GRAPHICS_BASE) == GRAPHICS_BASE -> {
                 segment = Segment.GRAPHICS
                 offset = address - GRAPHICS_BASE
+            }
+            (address and SYSTEM_BASE) == SYSTEM_BASE -> {
+                segment = Segment.SYSTEM
+                offset = address - SYSTEM_BASE
             }
             else -> return null
         }
