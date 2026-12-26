@@ -10,6 +10,7 @@ Review this Android/Kotlin repository and continue implementation only where for
 - Bounded extraction of unencrypted binary entries, including raw DEFLATE (128 MiB output cap).
 - Bounded copying of raw resource-entry bytes (not resource decoding).
 - RSC7 header parser, RAGE page-size flag decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
+- Bounds-checked RSC7 system/graphics virtual pointer resolver with integer and bounded system-string reads.
 - YFT/YTD container summary in the Android inspector.
 - Recursive indexing of nested RPF7 archives with a configurable depth limit.
 - Read-only scanning of common vehicle META text fields.
