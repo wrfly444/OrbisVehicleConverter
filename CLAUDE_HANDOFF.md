@@ -1,4 +1,4 @@
-# Claude handoff — OrbisVehicleConverter
+# Developer handoff — أداة ورفلي / Orbx
 
 Continue implementation only where format behavior can be verified. Do not claim it converts PC vehicle mods to PS4 until conversion is implemented and tested with known-good PS4 fixtures.
 
@@ -21,8 +21,8 @@ Continue implementation only where format behavior can be verified. Do not claim
 - GitHub Actions workflow for unit tests and debug APK build.
 
 ## Not implemented
-- PC-to-PS4 resource conversion or output generation.
-- Vehicle DLC/RPF assembly and in-game validation.
+- PC-to-Orbx resource conversion or output generation.
+- Orbx-compatible vehicle DLC/RPF assembly and in-game validation.
 - AES/NG RPF table decryption or encrypted payload decryption.
 - Full YFT drawable geometry, skeleton, shader or physics decoding.
 - YTD texture pixel decoding, image preview or export.
@@ -35,7 +35,7 @@ Continue implementation only where format behavior can be verified. Do not claim
 2. Validate parsers against legally obtained known-good real-world fixtures.
 3. Extend YFT/ydr/ytd parsing only with confirmed layouts and tests.
 4. Decode textures and geometry in bounded, testable stages.
-5. Investigate PS4-specific resource conversion using known-good console samples.
+5. Investigate Orbx package structure using known-good Orbx/PS4 samples.
 6. Keep unverified assumptions separate; never present synthetic tests as proof of in-game compatibility.
 
 ## Format references
@@ -43,3 +43,7 @@ Continue implementation only where format behavior can be verified. Do not claim
 - https://blancodagoat.dev/gtav-rage-formats/resources/
 - https://github.com/Bobrokus/rpf7-docs
 - https://github.com/Neodymium146/gta-toolkit
+
+
+## Correct target clarification
+The requested engine is **Orbx Engine v1.4**. Public v1.4 notes list support for GTA V 1.56 and loading Main RPF, RPF, DLC RPF, XML, OMT, META, DAT, GXT2 and GFX files, with `dlclist.xml` support. This is loader/package support, not proof that raw PC YFT/YTD files are directly compatible. The previous CUSA00419-vs-CUSA00411 target-profile work was based on a misunderstanding and must not gate or define this Orbx project.
