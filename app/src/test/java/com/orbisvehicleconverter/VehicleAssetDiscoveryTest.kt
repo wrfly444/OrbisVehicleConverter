@@ -33,6 +33,6 @@ class VehicleAssetDiscoveryTest {
             )
         )
         assertEquals("cars/adder", result.groups.first().key)
-        assertEquals(2, result.groups.first().score)
+        assertEquals(6, result.groups.first().score)
     }
 }
