@@ -18,26 +18,24 @@ object AssetInspector {
         val hint = if (magic == "RPF7") "RPF7 archive signature detected." else "No recognized RPF7 signature in the first four bytes."
         return "Header bytes: " + bytes.take(n).joinToString(" ") { "%02X".format(it) } + "\n" + hint
     }
-    private fun inspectRpf(bytes: ByteArray): String = try {
-        val archive = Rpf7Parser.parse(bytes)
-        buildString {
-            appendLine("RPF7 table parsed.")
-            appendLine("Entries: ${archive.header.count}")
-            appendLine("Name table: ${archive.header.namesLength} bytes")
-            appendLine("Directories: ${archive.items.count { it is Rpf7Parser.Item.Directory }}")
-            appendLine("Files: ${archive.items.count { it !is Rpf7Parser.Item.Directory }}")
+    private fun inspectRpf(bytes: ByteArray): String {
+        val nodes = Rpf7ArchiveWalker.scan(bytes)
+        return buildString {
+            appendLine("RPF7 archive scan")
+            appendLine("Indexed items: ${nodes.size}")
+            appendLine("Nested archive traversal: enabled (maximum depth 3)")
             appendLine()
-            archive.items.take(40).forEach { item ->
-                when (item) {
-                    is Rpf7Parser.Item.Directory -> appendLine("[DIR] ${item.name} (${item.count} children)")
-                    is Rpf7Parser.Item.Binary -> appendLine("[FILE] ${item.name} size=${item.unpacked} offset=${item.offset} encrypted=${item.encrypted}")
-                    is Rpf7Parser.Item.Resource -> appendLine("[RESOURCE] ${item.name} stored=${item.stored} offset=${item.offset}")
-                }
+            nodes.take(100).forEach { node ->
+                val indent = "  ".repeat(node.depth.coerceAtMost(5))
+                appendLine("$indent[${node.kind.uppercase()}] ${node.path} (${node.storedBytes} stored bytes)")
+                node.note?.let { appendLine("$indent  Note: $it") }
             }
-            if (archive.items.size > 40) appendLine("...and ${archive.items.size - 40} more.")
-            append("Listing only. TOC decryption, extraction and YFT/YTD conversion are not implemented.")
+            if (nodes.size > 100) appendLine("...and ${nodes.size - 100} more entries.")
+            appendLine()
+            append("Resource entries are indexed as raw data only; YFT/YTD decoding and console conversion are not implemented.")
         }
-    } catch (e: IllegalArgumentException) { "RPF7 inspection failed: ${e.message}" }
+    }
+
     private fun inspectMeta(bytes: ByteArray): String {
         val report = MetaInspector.inspect(bytes.toString(Charsets.UTF_8))
         return buildString {
