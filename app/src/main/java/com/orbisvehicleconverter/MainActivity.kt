@@ -143,7 +143,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(0, dp(12), 0, 0)
-            text = "اختر ملف ZIP لفحص محتوياته.\n\nالفحص والاستخراج الآمن متاحان.\nتحويل ملفات الكمبيوتر إلى صيغ PS4 وبناء DLC لم يكتمل بعد."
+            text = "اختر ملف ZIP لفحص محتوياته.\n\nالفحص والاستخراج الآمن متاحان.\nتم تقييم محرك تحويل مفتوح المصدر، لكن إصدار PS4 المستهدف فيه مختلف عن هدفنا؛ لن نستخدم ملفاته قبل التحقق من التوافق."
         }
         statusCard.addView(statusLabel)
         statusCard.addView(report)
@@ -326,7 +326,7 @@ class MainActivity : Activity() {
                             discovery.ungrouped.take(30).forEach { appendLine("  $it") }
                         }
                         appendLine()
-                        append("تم الاكتشاف والتجميع. التحويل الفعلي إلى PS4 وبناء DLC.RPF ما زالا قيد التطوير.")
+                        appendLine("تم الاكتشاف والتجميع.")\n                        appendLine()\n                        appendLine("محرك خارجي قيد الدمج: GTAV Menu (ترخيص MIT).")\n                        appendLine("تنبيه التوافق: المصدر يدعم CUSA00411 / 01.57، بينما هدف الأداة CUSA00419 / 01.56؛ لذلك لم يتم تشغيل محوّله على هذه النسخة.")\n                        append("التحويل الفعلي وبناء DLC.RPF ما زالا قيد التطوير.")
                     }
                 }
             } catch (e: Exception) {
