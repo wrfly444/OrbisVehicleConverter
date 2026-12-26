@@ -65,4 +65,19 @@ class Rsc7ResourceReaderTest {
         assertEquals(512L, Rsc7ResourceReader.resourceSizeFromFlags(0x08000000L))
         assertEquals(1024L, Rsc7ResourceReader.resourceSizeFromFlags(0x08000001L))
     }
+
+    @Test fun acceptsExactSizeStoredResourceBody() {
+        val bytes = ByteArray(16 + 1024)
+        "RSC7".toByteArray().copyInto(bytes, 0)
+        putU32(bytes, 4, 162)
+        putU32(bytes, 8, 0x08000000)
+        putU32(bytes, 12, 0x08000000)
+        for (i in 0 until 1024) bytes[16 + i] = (i and 0xFF).toByte()
+        val resource = Rsc7ResourceReader.parse(bytes)
+        assertEquals(512, resource.system.size)
+        assertEquals(512, resource.graphics.size)
+        assertEquals(0, resource.system[0].toInt())
+        assertEquals(0xFF.toByte(), resource.graphics[255])
+    }
+
 }
