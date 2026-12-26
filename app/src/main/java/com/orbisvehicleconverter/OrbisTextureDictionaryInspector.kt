@@ -146,6 +146,36 @@ object OrbisTextureDictionaryInspector {
         if (!valid) warnings.add("Texture payload is null, oversized, or outside the graphics segment.")
         if (storedBytes == 0L || storedBytes > MAX_TEXTURE_BYTES) warnings.add("Stored texture byte count is invalid.")
         if (offsets.any { it >= storedBytes }) warnings.add("At least one mip offset is outside the stored texture payload.")
+        if (pitches.size == levels && offsets.size == levels && width > 0 && height > 0) {
+            val bytesPerBlock = when (dxgi) {
+                71, 80 -> 8
+                74, 77, 83, 98 -> 16
+                28, 87 -> 4
+                61, 65 -> 1
+                85, 86 -> 2
+                else -> 0
+            }
+            if (bytesPerBlock == 0) {
+                warnings.add("Minimum mip footprint cannot be checked for DXGI format $dxgi.")
+            } else {
+                var mipWidth = width
+                var mipHeight = height
+                repeat(levels) { mip ->
+                    val blocksWide = if (dxgi in setOf(71, 74, 77, 80, 83, 98)) (mipWidth + 3) / 4 else mipWidth
+                    val blockRows = if (dxgi in setOf(71, 74, 77, 80, 83, 98)) (mipHeight + 3) / 4 else mipHeight
+                    val minimumPitch = blocksWide.toLong() * bytesPerBlock
+                    val pitch = pitches[mip].toLong()
+                    val mipOffset = offsets[mip]
+                    if (pitch < minimumPitch) {
+                        warnings.add("Mip #${mip + 1} row pitch ($pitch) is below the minimum linear footprint ($minimumPitch).")
+                    } else if (mipOffset + pitch * blockRows > storedBytes) {
+                        warnings.add("Mip #${mip + 1} row-pitch range exceeds the stored texture payload.")
+                    }
+                    mipWidth = (mipWidth / 2).coerceAtLeast(1)
+                    mipHeight = (mipHeight / 2).coerceAtLeast(1)
+                }
+            }
+        }
         return TextureInfo(
             name, dxgi, format, width, height, levels, storedBytes, pitches, offsets,
             data?.offset, valid, warnings
