@@ -139,11 +139,15 @@ object ExternalArchiveExtractor {
         SevenZFile.builder().setFile(archive).get().use { sevenZ ->
             var count = 0
             var total = 0L
+            val seen = mutableSetOf<String>()
             while (true) {
                 val entry = sevenZ.nextEntry ?: break
                 count++
                 require(count <= MAX_ENTRIES) { "Archive contains more than $MAX_ENTRIES entries." }
                 val relative = VehicleArchiveExtractor.normalizeEntryPath(entry.name)
+                require(seen.add(relative.lowercase())) {
+                    "Duplicate archive path rejected: $relative"
+                }
                 val output = File(destination, relative).canonicalFile
                 val root = destination.canonicalFile
                 require(output.path.startsWith(root.path + File.separator)) {
@@ -216,6 +220,9 @@ object ExternalArchiveExtractor {
                     require(total <= MAX_TOTAL_BYTES) {
                         "Expanded archive exceeds 128 MiB import limit."
                     }
+                    require(findChildDocument(resolver, treeUri, parent, leaf) == null) {
+                        "Output file already exists: $safe"
+                    }
                     val outputUri = DocumentsContract.createDocument(
                         resolver, parent, "application/octet-stream", leaf
                     ) ?: throw IllegalArgumentException("Could not create output file: $safe")
@@ -234,6 +241,38 @@ object ExternalArchiveExtractor {
             throw failure
         }
         return VehicleArchiveExtractionResult(files, directories, total, imported)
+    }
+
+
+    private fun findChildDocument(
+        resolver: ContentResolver,
+        treeUri: Uri,
+        parentUri: Uri,
+        name: String
+    ): Uri? {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri, DocumentsContract.getDocumentId(parentUri)
+        )
+        resolver.query(
+            children,
+            arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            val idColumn = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
+            val nameColumn = cursor.getColumnIndex(Document.COLUMN_DISPLAY_NAME)
+            if (idColumn >= 0 && nameColumn >= 0) {
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameColumn).equals(name, ignoreCase = true)) {
+                        return DocumentsContract.buildDocumentUriUsingTree(
+                            treeUri, cursor.getString(idColumn)
+                        )
+                    }
+                }
+            }
+        }
+        return null
     }
 
     private fun findOrCreateDirectory(
