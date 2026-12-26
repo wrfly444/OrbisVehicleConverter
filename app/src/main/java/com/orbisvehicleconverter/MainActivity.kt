@@ -155,7 +155,7 @@ class MainActivity : Activity() {
         page.addView(statusCard, matchWidth())
 
         val footer = TextView(this).apply {
-            text = "WRFLY  •  BUILD 0.1  •  GREEN PIXEL EDITION"
+            text = "WRFLY  •  BUILD 0.2  •  GREEN PIXEL EDITION"
             textSize = 10f
             typeface = Typeface.MONOSPACE
             setTextColor(muted)
