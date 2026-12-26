@@ -71,7 +71,13 @@ object AssetInspector {
                     appendLine("Bounds center: ${fragment.boundCenter.joinToString(", ")}")
                     appendLine("Bounds radius: ${fragment.boundRadius}")
                     appendLine("Main drawable pointer: ${if (fragment.hasMainDrawable) "present" else "not present"}")
+                    fragment.mainDrawable?.let {
+                        appendLine("Main drawable target: ${it.segment ?: "invalid"} segment, offset ${it.offset ?: "unresolved"}")
+                    }
                     appendLine("Extra drawable count: ${fragment.extraDrawableCount}")
+                    fragment.extraDrawables.forEachIndexed { index, drawable ->
+                        appendLine("  Extra #${index + 1}: ${drawable.segment ?: "invalid"} segment, offset ${drawable.offset ?: "unresolved"}")
+                    }
                     appendLine("Physics child count: ${fragment.physicsChildCount?.toString() ?: "unavailable"}")
                     fragment.warnings.forEach { appendLine("Warning: $it") }
                     append("Geometry decoding, texture parsing and PS4 conversion are not implemented.")
