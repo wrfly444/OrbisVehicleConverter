@@ -28,6 +28,19 @@ RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently 
 
 Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. ZIP extraction intentionally refuses entries above the safety limits.
 
+## Third-party converter evaluation
+
+A more complete upstream vehicle-conversion toolchain has been evaluated:
+[GTAV Menu](https://github.com/RaringM/ps5-gtav-menu). Its MIT license is preserved in
+`THIRD_PARTY_GTAV_MENU_LICENSE.txt`, and the integration/compatibility assessment is in
+[`docs/THIRD_PARTY_CONVERTER.md`](docs/THIRD_PARTY_CONVERTER.md).
+
+It is not embedded as a working Android converter: upstream currently documents a PS4 target of
+CUSA00411 / 01.57, while this app is intended for CUSA00419 / 01.56. Its converter also depends on
+Python 3.11+, NumPy, PowerShell/CodeWalker components and matching retail templates. Until those
+dependencies and the requested target are independently validated, the app must not claim that
+upstream output is compatible with CUSA00419 / 01.56.
+
 ## Build
 
 The GitHub Actions workflow uses JDK 17, Android SDK 35 and Gradle 8.9:
