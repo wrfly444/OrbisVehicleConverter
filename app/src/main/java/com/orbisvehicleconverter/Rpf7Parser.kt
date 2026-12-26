@@ -55,6 +55,55 @@ object Rpf7Parser {
         return Archive(Header(count, namesLength, encryption), result)
     }
 
+
+    /**
+     * Extracts a plain binary entry. Compressed payloads use raw DEFLATE.
+     * Encrypted entries and resource entries are intentionally unsupported.
+     */
+    fun extractBinary(archiveBytes: ByteArray, entry: Item.Binary): ByteArray {
+        require(!entry.encrypted) { "This binary entry is encrypted." }
+        require(entry.unpacked <= 128L * 1024L * 1024L) { "Entry exceeds the 128 MiB extraction safety limit." }
+        val expected = entry.unpacked.toInt()
+        val start = entry.offset
+        val storedLength = if (entry.stored == 0L) entry.unpacked else entry.stored
+        require(start >= 0L && storedLength >= 0L && start + storedLength <= archiveBytes.size.toLong()) {
+            "Binary entry payload points outside the archive."
+        }
+        val source = archiveBytes.copyOfRange(start.toInt(), (start + storedLength).toInt())
+        if (entry.stored == 0L) {
+            require(source.size == expected) { "Uncompressed entry size does not match its metadata." }
+            return source
+        }
+
+        val inflater = java.util.zip.Inflater(true)
+        val output = java.io.ByteArrayOutputStream(expected.coerceAtMost(1024 * 1024))
+        try {
+            inflater.setInput(source)
+            val buffer = ByteArray(8192)
+            while (!inflater.finished()) {
+                val count = inflater.inflate(buffer)
+                if (count > 0) {
+                    require(output.size().toLong() + count <= 128L * 1024L * 1024L) { "Inflated entry exceeds the safety limit." }
+                    output.write(buffer, 0, count)
+                } else if (inflater.needsDictionary()) {
+                    throw IllegalArgumentException("DEFLATE stream requires a dictionary.")
+                } else if (inflater.needsInput()) {
+                    break
+                } else {
+                    throw IllegalArgumentException("DEFLATE decoder made no progress.")
+                }
+            }
+            require(inflater.finished()) { "Compressed binary entry is truncated or invalid." }
+            val result = output.toByteArray()
+            require(result.size == expected) { "Inflated size does not match the entry metadata." }
+            return result
+        } catch (e: java.util.zip.DataFormatException) {
+            throw IllegalArgumentException("Invalid raw DEFLATE payload.", e)
+        } finally {
+            inflater.end()
+        }
+    }
+
     private fun readName(data: ByteArray, start: Int, length: Int, offset: Long): String {
         require(offset < length.toLong()) { "Name offset is outside the name table." }
         val from = start + offset.toInt()
