@@ -24,8 +24,8 @@ The Android prototype currently limits selected files to 32 MiB in memory. Large
 
 ## Build
 The GitHub Actions workflow uses JDK 17 and Gradle 8.9:
-- `gradle test`
-- `gradle assembleDebug`
+- `gradle :app:testDebugUnitTest`
+- `gradle :app:assembleDebug`
 
 A Gradle wrapper is not included yet. Open the project in Android Studio with Android SDK 35 installed, or use the CI workflow.
 
