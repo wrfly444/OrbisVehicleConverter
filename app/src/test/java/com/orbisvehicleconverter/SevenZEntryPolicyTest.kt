@@ -6,7 +6,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class SevenZEntryPolicyTest {
-    @Test fun acceptsRegularFile {
+    @Test fun acceptsRegularFile() {
         val entry = SevenZArchiveEntry().apply {
             setName("cars/sultan.yft")
             setSize(1024)
@@ -32,7 +32,7 @@ class SevenZEntryPolicyTest {
             setAntiItem(true)
         }
 
-        expectRejected { SevenZEntryPolicy.validate(entry, 32L * 1024 * 1024) }
+        expectRejected { SevenZEntryPolicy.validate(entry) }
     }
 
     private fun expectRejected(block: () -> Unit) {
