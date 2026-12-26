@@ -16,10 +16,7 @@ import java.io.FileOutputStream
  * imported path is normalized and checked before creating a SAF document.
  */
 object ExternalArchiveExtractor {
-    private const val MAX_ARCHIVE_BYTES = 256L * 1024 * 1024
     private const val MAX_ENTRIES = 5_000
-    private const val MAX_ENTRY_BYTES = 32L * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
 
     fun extract(
         context: Context,
@@ -38,9 +35,6 @@ object ExternalArchiveExtractor {
                     val count = input.read(buffer)
                     if (count < 0) break
                     copied += count
-                    require(copied <= MAX_ARCHIVE_BYTES) {
-                        "Compressed archive exceeds 256 MiB import limit."
-                    }
                     output.write(buffer, 0, count)
                 }
             }
@@ -95,13 +89,8 @@ object ExternalArchiveExtractor {
                     }
                 } else {
                     val declaredSize = header.fullUnpackSize
-                    require(declaredSize in 0..MAX_ENTRY_BYTES) {
-                        "Entry exceeds 32 MiB extraction limit: $relative"
-                    }
-                    total += declaredSize
-                    require(total <= MAX_TOTAL_BYTES) {
-                        "Expanded archive exceeds 128 MiB extraction limit."
-                    }
+                    require(declaredSize >= 0) { "Invalid RAR entry size: $relative" }
+                    total = Math.addExact(total, declaredSize)
                     val parent = output.parentFile
                         ?: throw IllegalArgumentException("Entry has no parent: $relative")
                     require(parent.mkdirs() || parent.isDirectory) {
@@ -117,9 +106,6 @@ object ExternalArchiveExtractor {
                                 val read = source.read(buffer)
                                 if (read < 0) break
                                 actualBytes += read
-                                require(actualBytes <= MAX_ENTRY_BYTES) {
-                                    "Entry exceeds 32 MiB extraction limit: $relative"
-                                }
                                 require(actualBytes <= declaredSize) {
                                     "Entry expanded beyond its declared size: $relative"
                                 }
@@ -144,7 +130,7 @@ object ExternalArchiveExtractor {
                 val entry = sevenZ.nextEntry ?: break
                 count++
                 require(count <= MAX_ENTRIES) { "Archive contains more than $MAX_ENTRIES entries." }
-                SevenZEntryPolicy.validate(entry, MAX_ENTRY_BYTES)
+                SevenZEntryPolicy.validate(entry)
                 val relative = VehicleArchiveExtractor.normalizeEntryPath(entry.name)
                 require(seen.add(relative.lowercase())) {
                     "Duplicate archive path rejected: $relative"
@@ -172,14 +158,8 @@ object ExternalArchiveExtractor {
                             if (read < 0) break
                             entryBytes += read
                             total += read
-                            require(entryBytes <= MAX_ENTRY_BYTES) {
-                                "Entry exceeds 32 MiB extraction limit: $relative"
-                            }
                             require(entryBytes <= entry.size) {
                                 "Entry expanded beyond its declared size: $relative"
-                            }
-                            require(total <= MAX_TOTAL_BYTES) {
-                                "Expanded archive exceeds 128 MiB extraction limit."
                             }
                             sink.write(buffer, 0, read)
                         }
@@ -222,11 +202,7 @@ object ExternalArchiveExtractor {
                     directories++
                 } else {
                     val length = file.length()
-                    require(length <= MAX_ENTRY_BYTES) { "Entry exceeds 32 MiB limit: $safe" }
-                    total += length
-                    require(total <= MAX_TOTAL_BYTES) {
-                        "Expanded archive exceeds 128 MiB import limit."
-                    }
+                    total = Math.addExact(total, length)
                     require(findChildDocument(resolver, treeUri, parent, leaf) == null) {
                         "Output file already exists: $safe"
                     }
