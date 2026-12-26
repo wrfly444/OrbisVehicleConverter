@@ -23,7 +23,8 @@ class OrbisTextureDictionaryInspectorTest {
     private fun sampleOtd(
         version: Int = 13,
         dataPointer: Long = 0x60000000L,
-        hashCount: Int = 1
+        hashCount: Int = 1,
+        secondMipOffset: Long = 16384L
     ): ByteArray {
         val system = ByteArray(1024)
         val graphics = ByteArray(4096)
@@ -49,7 +50,7 @@ class OrbisTextureDictionaryInspectorTest {
         putU16(system, 0x300, 128)
         putU32(system, 0x302, 0)
         putU16(system, 0x308, 64)
-        putU32(system, 0x30A, 16384)
+        putU32(system, 0x30A, secondMipOffset)
 
         val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
         deflater.setInput(system + graphics)
@@ -89,6 +90,12 @@ class OrbisTextureDictionaryInspectorTest {
         val texture = report.textures.single()
         assertFalse(texture.dataValid)
         assertTrue(texture.warnings.any { it.contains("outside the graphics segment") })
+    }
+
+    @Test fun warnsWhenMipOffsetsAreOutOfOrder() {
+        val report = OrbisTextureDictionaryInspector.inspect(sampleOtd(secondMipOffset = 0L))
+        val texture = report.textures.single()
+        assertTrue(texture.warnings.any { it.contains("not strictly increasing") })
     }
 
     @Test fun rejectsInconsistentTextureAndHashCounts() {
