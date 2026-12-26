@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var chooseButton: Button
     private lateinit var extractButton: Button
     private lateinit var statusLabel: TextView
+    private lateinit var resultsContainer: LinearLayout
     private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var selectedArchiveUri: Uri? = null
     private var soundEnabled = true
@@ -167,6 +168,11 @@ class MainActivity : Activity() {
             text = "اختر ملف ZIP أو RAR أو 7Z لفحص محتوياته.\n\nالمحرك المستهدف: ${OrbxEngineProfile.V1_4.label}\nإصدار اللعبة: 1.56 مدعوم حسب وصف Orbx v1.4.\n\nالفحص والاستخراج الآمن متاحان.\nتحويل ملفات الموديل والخامات وتجهيز DLC ما زال قيد التطوير."
         }
         statusCard.addView(statusLabel)
+        resultsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        statusCard.addView(resultsContainer)
         statusCard.addView(report)
         page.addView(statusCard, matchWidth())
 
@@ -488,6 +494,99 @@ class MainActivity : Activity() {
             setStroke(dp(1), Color.rgb(35, 91, 55))
         }
         elevation = dp(3).toFloat()
+    }
+
+    private fun renderVehicleCards(groups: List<VehicleAssetDiscovery.VehicleGroup>) {
+        resultsContainer.removeAllViews()
+        if (groups.isEmpty()) {
+            resultsContainer.visibility = View.GONE
+            return
+        }
+        resultsContainer.visibility = View.VISIBLE
+        val heading = TextView(this).apply {
+            text = "المركبات التي عثرنا عليها  •  ${groups.size}"
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(pale)
+            setPadding(0, dp(16), 0, dp(10))
+        }
+        resultsContainer.addView(heading)
+
+        groups.take(40).forEachIndexed { index, group ->
+            val assessment = VehiclePackageAssessment.evaluate(group)
+            val item = card().apply {
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                background = shape(Color.rgb(10, 29, 19), Color.rgb(48, 125, 75), 1)
+            }
+            val name = TextView(this).apply {
+                text = "▣  ${group.key.substringAfterLast('/').ifBlank { "مركبة ${index + 1}" }}"
+                textSize = 16f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                setTextColor(pale)
+            }
+            val state = TextView(this).apply {
+                text = assessment.label
+                textSize = 12f
+                setTextColor(if (assessment.hasModel && assessment.hasTexture) green else Color.rgb(242, 194, 91))
+                setPadding(0, dp(7), 0, dp(10))
+            }
+            item.addView(name)
+            item.addView(state)
+            item.addView(metricLine("الموديلات", group.models.size, "الخامات", group.textures.size))
+            item.addView(metricLine("البيانات", group.metadata.size, "ملفات مساعدة", group.supporting.size))
+            val stage = TextView(this).apply {
+                text = "مرحلة العمل: ${assessment.conversionStage}"
+                textSize = 11f
+                setTextColor(muted)
+                setPadding(0, dp(10), 0, dp(4))
+            }
+            item.addView(stage)
+            val compatibility = TextView(this).apply {
+                text = "حزمة Orbx: غير جاهزة — التحويل وإعادة بناء الموارد لم يُنفّذا بعد"
+                textSize = 11f
+                setTextColor(Color.rgb(242, 194, 91))
+                setPadding(0, dp(4), 0, 0)
+            }
+            item.addView(compatibility)
+            val files = (group.models + group.textures).take(6)
+            if (files.isNotEmpty()) {
+                val preview = TextView(this).apply {
+                    text = files.joinToString("\\n") { "•  ${it.substringAfterLast('/')}" } +
+                        if (group.models.size + group.textures.size > files.size) "\\n… وملفات أخرى" else ""
+                    textSize = 10f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(muted)
+                    setPadding(0, dp(10), 0, 0)
+                }
+                item.addView(preview)
+            }
+            resultsContainer.addView(item, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) })
+        }
+    }
+
+    private fun metricLine(leftLabel: String, leftValue: Int, rightLabel: String, rightValue: Int): View {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val left = TextView(this@MainActivity).apply {
+                text = "$leftLabel  $leftValue"
+                textSize = 12f
+                typeface = Typeface.MONOSPACE
+                setTextColor(green)
+            }
+            val right = TextView(this@MainActivity).apply {
+                text = "$rightLabel  $rightValue"
+                textSize = 12f
+                typeface = Typeface.MONOSPACE
+                setTextColor(green)
+                gravity = Gravity.END
+            }
+            addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            setPadding(0, dp(5), 0, dp(5))
+        }
     }
 
     private fun pixelButton(label: String, primary: Boolean): Button = Button(this).apply {
