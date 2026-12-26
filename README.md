@@ -16,6 +16,7 @@ An Android/Kotlin prototype for inspecting GTA V vehicle packages and selected g
 - Read-only legacy YFT v162 structural inspection, including selected drawable, LOD, geometry and buffer metadata checks.
 - Read-only legacy YTD v13 texture-dictionary inspection: texture names, dimensions, known block-compression formats, mip counts and graphics-data pointer bounds.
 - Lightweight read-only META text scanning.
+- A bounded linear BC1/DXT1 block decoder that outputs RGBA8888 pixels, with edge-block clipping and transparent-index handling. This is a codec primitive only; it does not untile PS4 Orbis texture payloads.
 - Synthetic unit tests for ZIP inventory/extraction, traversal protection, overwrite refusal, RPF/RSC parsing, YTD metadata/pointer bounds, META scanning and selected YFT structures.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
@@ -23,7 +24,7 @@ An Android/Kotlin prototype for inspecting GTA V vehicle packages and selected g
 
 **This project is not yet a PC-to-PS4 vehicle converter.** ZIP intake and extraction are implemented, and some asset metadata can be inspected, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
 
-RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons or physics. YTD support reports legacy dictionary metadata and selected pointer bounds only: it does not decode, preview or export texture pixels. None of these parsers has yet been validated against a representative set of real vehicle mods and known-good PS4 assets.
+RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons or physics. YTD support reports legacy dictionary metadata and selected pointer bounds only. The standalone BC1 decoder accepts linear block data, but Orbis PS4 payloads are tiled and are not yet untiled or exported by the app. None of these parsers has yet been validated against a representative set of real vehicle mods and known-good PS4 assets.
 
 Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. ZIP extraction intentionally refuses entries above the safety limits.
 
@@ -42,7 +43,7 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 2. Validate parsers against legally obtained real-world sample assets.
 3. Extend read-only parsing for additional resource versions and formats.
 4. Decode model geometry, vertex attributes, materials and skeleton data.
-5. Decode and preview texture pixels with validated format support.
+5. Implement and validate PS4 Orbis texture untile layouts, then connect the linear BC1 decoder for supported formats and export previews.
 6. Research and implement PS4-specific resource conversion only where the formats are understood.
 7. Build a vehicle DLC layout and validate it against known-good PS4 examples.
 8. Add export validation and round-trip tests before claiming a generated DLC is usable.
