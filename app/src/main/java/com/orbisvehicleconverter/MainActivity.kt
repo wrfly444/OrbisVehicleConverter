@@ -3,6 +3,8 @@ package com.orbisvehicleconverter
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -76,6 +78,7 @@ class MainActivity : Activity() {
             setTextColor(green)
             gravity = Gravity.CENTER
         }
+        hero.addView(pixelMark(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(82)))
         hero.addView(title)
         hero.addView(subtitle)
         hero.addView(pixelTag)
@@ -164,6 +167,46 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(page)
         })
+    }
+
+    private fun pixelMark(): View = object : View(this) {
+        private val pixelPaint = Paint().apply { style = Paint.Style.FILL }
+        private val pixels = arrayOf(
+            "......................",
+            "..........GG..........",
+            ".......GGGGGGGG.......",
+            ".....GGGGGGGGGGGG.....",
+            "...BBBBBBBBBBBBBBBB...",
+            "..BBBBBBBBBBBBBBBBBB..",
+            "..BBBBBBBBBBBBBBBBBB..",
+            "....BBBBBBBBBBBBBB....",
+            ".....WW........WW.....",
+            "....WWWW......WWWW...."
+        )
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val unit = dp(6).toFloat()
+            val totalWidth = pixels.maxOf { it.length } * unit
+            val totalHeight = pixels.size * unit
+            val left = (width - totalWidth) / 2f
+            val top = (height - totalHeight) / 2f
+            pixels.forEachIndexed { row, line ->
+                line.forEachIndexed { col, pixel ->
+                    pixelPaint.color = when (pixel) {
+                        'B' -> green
+                        'G' -> pale
+                        'W' -> Color.rgb(5, 13, 9)
+                        else -> Color.TRANSPARENT
+                    }
+                    if (pixel != '.') {
+                        val x = left + col * unit
+                        val y = top + row * unit
+                        canvas.drawRect(x, y, x + unit - 1f, y + unit - 1f, pixelPaint)
+                    }
+                }
+            }
+        }
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
@@ -329,7 +372,8 @@ class MainActivity : Activity() {
                         appendLine("تم الاكتشاف والتجميع.")
                         appendLine()
                         appendLine("محرك خارجي قيد الدمج: GTAV Menu (ترخيص MIT).")
-                        appendLine("تنبيه التوافق: المصدر يدعم CUSA00411 / 01.57، بينما هدف الأداة CUSA00419 / 01.56؛ لذلك لم يتم تشغيل محوّله على هذه النسخة.")\n                        append("التحويل الفعلي وبناء DLC.RPF ما زالا قيد التطوير.")
+                        appendLine("تنبيه التوافق: المصدر يدعم CUSA00411 / 01.57، بينما هدف الأداة CUSA00419 / 01.56؛ لذلك لم يتم تشغيل محوّله على هذه النسخة.")
+                        append("التحويل الفعلي وبناء DLC.RPF ما زالا قيد التطوير.")
                     }
                 }
             } catch (e: Exception) {
