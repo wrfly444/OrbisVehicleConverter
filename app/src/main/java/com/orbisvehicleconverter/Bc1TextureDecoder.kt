@@ -24,7 +24,11 @@ object Bc1TextureDecoder {
         require(required <= dataLength.toLong()) {
             "BC1 source is too short: need $required bytes, have $dataLength."
         }
-        val output = ByteArray(width * height * 4)
+        val outputBytes = width.toLong() * height.toLong() * 4L
+        require(outputBytes <= MAX_OUTPUT_BYTES) {
+            "Decoded BC1 image exceeds the 128 MiB safety limit."
+        }
+        val output = ByteArray(outputBytes.toInt())
         var blockOffset = dataOffset
         for (blockY in 0 until blocksHigh) {
             for (blockX in 0 until blocksWide) {
@@ -85,6 +89,8 @@ object Bc1TextureDecoder {
             (a[2] * wa + b[2] * wb) / divisor,
             alpha
         )
+
+    private const val MAX_OUTPUT_BYTES = 128L * 1024L * 1024L
 
     private fun u16(data: ByteArray, offset: Int): Int =
         (data[offset].toInt() and 0xFF) or ((data[offset + 1].toInt() and 0xFF) shl 8)
