@@ -33,6 +33,13 @@ class Rsc7PointerReader(
         return Resolved(segment, start, source.copyOfRange(start, start + length))
     }
 
+    /** Number of bytes remaining in the target segment from a valid virtual pointer. */
+    fun availableBytes(address: Long): Int? {
+        val resolved = resolve(address, 0) ?: return null
+        val sourceSize = if (resolved.segment == Segment.SYSTEM) system.size else graphics.size
+        return sourceSize - resolved.offset
+    }
+
     fun readU32(address: Long): Long? {
         val data = resolve(address, 4)?.bytes ?: return null
         return (data[0].toLong() and 0xFFL) or
