@@ -1,33 +1,34 @@
 # Claude handoff — OrbisVehicleConverter
 
-Please review this repository as an Android/Kotlin engineering project. Do not claim that it converts PC vehicle mods to PS4 unless you implement and test that capability with legally obtained, known-good fixtures.
+Review this Android/Kotlin repository and continue implementation only where format behavior can be verified. Do not claim it converts PC vehicle mods to PS4 until conversion is implemented and tested with known-good PS4 fixtures.
 
-## What exists
-- Android app module and a document picker.
-- RPF7 header and TOC parser for unencrypted/open tables.
+## Implemented
+- Android file picker and read-only inspection UI.
+- RPF7 signature/header and TOC parsing for unencrypted/open tables.
 - Directory, binary-file and resource-entry identification.
-- Name-table decoding and directory entry-range checks.
-- Extraction of unencrypted binary entries, including raw DEFLATE, with a 128 MiB output cap.
-- Read-only scanner for common vehicle META text fields.
-- Synthetic unit tests and GitHub Actions workflow.
+- Name-table decoding and basic directory-range checks.
+- Bounded extraction of unencrypted binary entries, including raw DEFLATE (128 MiB output cap).
+- Bounded copying of raw resource-entry bytes (not resource decoding).
+- Recursive indexing of nested RPF7 archives with a configurable depth limit.
+- Read-only scanning of common vehicle META text fields.
+- Synthetic JUnit tests for parser, malformed input, encrypted-table rejection, raw DEFLATE, raw-resource bounds and META scanning.
+- GitHub Actions workflow for unit tests and debug APK build.
 
-## Known limitations
-- AES/NG-encrypted RPF7 TOCs are detected but not decrypted.
-- Encrypted binary payloads are rejected.
-- Resource payload extraction and RSC7 reconstruction are not implemented.
-- YFT/YTD decoding, editing, PS4-specific rebuilding and actual conversion are not implemented.
-- The Android UI reads at most 32 MiB into memory.
-- No Gradle wrapper is committed yet; CI currently invokes Gradle 8.9 directly.
+## Not implemented
+- AES/NG RPF table decryption or encrypted payload decryption.
+- Resource decompression/reconstruction, RSC7 decoding, YFT/YTD parsing/editing.
+- PS4-specific resource conversion or output generation.
+- Full META schema validation.
+- Streaming support for large archives; current Android picker path reads at most 32 MiB into memory.
 
-## Review tasks
-1. Check Kotlin compilation, Android Gradle Plugin compatibility and all tests.
-2. Audit RPF7 parsing against authoritative format references and synthetic edge cases.
-3. Add tests for malformed lengths, bad name offsets, invalid directory ranges, truncated compressed streams and output-size limits.
-4. Review raw DEFLATE extraction for correctness and resource exhaustion.
-5. Propose a streaming/random-access design for large archives.
-6. Research RSC7/YFT/YTD support and document what can be validated without game keys or platform-specific samples.
-7. Do not add guessed conversion logic. Separate verified support from hypotheses in documentation.
-8. Return a prioritized review with exact file paths, defects, fixes and test results.
+## Required review
+1. Run the CI workflow and report actual build/test status.
+2. Audit RPF7 bit fields, offsets, size semantics and compression flags against authoritative references.
+3. Add fixtures from legally obtained archives and edge-case tests.
+4. Audit zip-bomb/resource-exhaustion protections and malformed offset handling.
+5. Research RSC7/YFT/YTD structures; implement read-only parsing first with fixture-based tests.
+6. Investigate PS4 compatibility using known-good console samples. Keep unverified assumptions separate.
+7. Prioritize fixes with exact paths, reproducible failures and test results.
 
 ## Format references
 - https://blancodagoat.dev/gtav-rage-formats/rpf-archives/
