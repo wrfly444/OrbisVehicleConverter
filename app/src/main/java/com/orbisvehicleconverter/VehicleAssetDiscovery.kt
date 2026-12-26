@@ -19,26 +19,27 @@ object VehicleAssetDiscovery {
     data class Result(
         val groups: List<VehicleGroup>,
         val ungrouped: List<String>,
-        val unsupportedArchives: List<String>
+        val nestedArchives: List<String>
     )
 
     private val modelExtensions = setOf("yft", "ydr", "ydd")
     private val textureExtensions = setOf("ytd", "otd")
     private val metadataExtensions = setOf("meta", "xml")
     private val supportingExtensions = setOf("ybn", "ymap", "ytyp", "rpf")
+    private val archiveExtensions = setOf("zip", "rar", "7z")
     private val recognizedExtensions =
         modelExtensions + textureExtensions + metadataExtensions + supportingExtensions
 
     fun discover(paths: List<String>): Result {
         val grouped = linkedMapOf<String, MutableGroup>()
         val ungrouped = mutableListOf<String>()
-        val unsupported = mutableListOf<String>()
+        val nested = mutableListOf<String>()
 
         paths.distinct().forEach { raw ->
             val normalized = raw.replace('\\', '/').trimStart('/')
             val file = normalized.substringAfterLast('/')
             val ext = file.substringAfterLast('.', "").lowercase()
-            if (ext == "rar" || ext == "7z") unsupported += normalized
+            if (ext in archiveExtensions) nested += normalized
             if (ext !in recognizedExtensions) {
                 ungrouped += normalized
                 return@forEach
@@ -77,7 +78,7 @@ object VehicleAssetDiscovery {
 
         val groups = grouped.values.map { it.freeze() }
             .sortedWith(compareByDescending<VehicleGroup> { it.score }.thenBy { it.key })
-        return Result(groups, ungrouped.distinct(), unsupported.distinct())
+        return Result(groups, ungrouped.distinct(), nested.distinct())
     }
 
     private class MutableGroup(val key: String) {
