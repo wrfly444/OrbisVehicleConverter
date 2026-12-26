@@ -2,6 +2,7 @@ package com.orbisvehicleconverter
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.zip.Deflater
 
 class AssetInspectorTest {
     @Test fun recognizesRpf7Magic() {
