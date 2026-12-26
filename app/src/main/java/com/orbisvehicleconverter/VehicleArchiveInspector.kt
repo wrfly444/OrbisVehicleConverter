@@ -16,9 +16,9 @@ data class VehicleArchiveReport(
         appendLine("Entries: $entryCount")
         appendLine("Expanded data scanned: $expandedBytes bytes")
         appendLine()
-        appendLine("Vehicle model files (.yft/.ydr): ${modelFiles.size}")
+        appendLine("Vehicle model files (.yft/.ydr/.ydd): ${modelFiles.size}")
         modelFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Texture files (.ytd): ${textureFiles.size}")
+        appendLine("Texture files (.ytd/.otd): ${textureFiles.size}")
         textureFiles.take(80).forEach { appendLine("  $it") }
         appendLine("Metadata files: ${metaFiles.size}")
         metaFiles.take(80).forEach { appendLine("  $it") }
@@ -90,8 +90,8 @@ object VehicleArchiveInspector {
                         }
                     }
                     when (name.substringAfterLast('.', "").lowercase()) {
-                        "yft", "ydr" -> models.add(name)
-                        "ytd" -> textures.add(name)
+                        "yft", "ydr", "ydd" -> models.add(name)
+                        "ytd", "otd" -> textures.add(name)
                         "meta", "xml" -> metadata.add(name)
                         else -> other.add(name)
                     }

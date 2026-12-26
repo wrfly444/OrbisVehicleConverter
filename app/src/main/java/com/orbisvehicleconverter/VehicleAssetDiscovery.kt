@@ -59,9 +59,25 @@ object VehicleAssetDiscovery {
             }
         }
 
+        // Generic files such as vehicles.meta belong to the only model package in
+        // their directory when that relationship is unambiguous.
+        val genericBuckets = grouped.values.filter { it.models.isEmpty() && it.textures.isEmpty() }
+        genericBuckets.forEach { generic ->
+            val parent = generic.key.substringBeforeLast('/', "")
+            val candidates = grouped.values.filter {
+                it !== generic && it.models.isNotEmpty() &&
+                    it.key.substringBeforeLast('/', "") == parent
+            }
+            if (candidates.size == 1) {
+                candidates.single().metadata += generic.metadata
+                candidates.single().supporting += generic.supporting
+                grouped.remove(generic.key)
+            }
+        }
+
         val groups = grouped.values.map { it.freeze() }
             .sortedWith(compareByDescending<VehicleGroup> { it.score }.thenBy { it.key })
-        return Result(groups, ungrouped, unsupported)
+        return Result(groups, ungrouped.distinct(), unsupported.distinct())
     }
 
     private class MutableGroup(val key: String) {

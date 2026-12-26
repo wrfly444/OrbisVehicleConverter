@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VehicleAssetDiscoveryTest {
-    @Test fun groupsModelLodsTexturesAndSupportingAssetsByVehicleName() {
+    @Test fun groupsModelLodsTexturesAndGenericMetadataByVehicleFolder() {
         val result = VehicleAssetDiscovery.discover(
             listOf(
                 "dlc/adder/adder.yft",
@@ -20,7 +20,7 @@ class VehicleAssetDiscoveryTest {
         assertEquals(2, group.models.size)
         assertEquals(1, group.textures.size)
         assertEquals(1, group.supporting.size)
-        assertTrue(result.groups.any { it.metadata.contains("dlc/adder/vehicles.meta") })
+        assertEquals(listOf("dlc/adder/vehicles.meta"), group.metadata)
         assertEquals(listOf("dlc/readme.txt"), result.ungrouped)
     }
 
@@ -34,5 +34,22 @@ class VehicleAssetDiscoveryTest {
         )
         assertEquals("cars/adder", result.groups.first().key)
         assertEquals(6, result.groups.first().score)
+    }
+
+    @Test fun keepsGenericMetadataUnassignedWhenFolderHasMultipleVehicles() {
+        val result = VehicleAssetDiscovery.discover(
+            listOf("pack/a.yft", "pack/b.yft", "pack/vehicles.meta")
+        )
+        assertTrue(result.groups.any { it.metadata.contains("pack/vehicles.meta") })
+        assertEquals(3, result.groups.size)
+    }
+
+    @Test fun recognizesYddAndOrbisOtdAssets() {
+        val result = VehicleAssetDiscovery.discover(
+            listOf("cars/sultan.ydd", "cars/sultan.otd")
+        )
+        val group = result.groups.single()
+        assertEquals(listOf("cars/sultan.ydd"), group.models)
+        assertEquals(listOf("cars/sultan.otd"), group.textures)
     }
 }
