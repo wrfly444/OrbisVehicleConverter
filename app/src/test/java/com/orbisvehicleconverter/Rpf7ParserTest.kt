@@ -49,4 +49,19 @@ class Rpf7ParserTest {
             assertTrue(e.message!!.contains("keys"))
         }
     }
+
+    @Test fun extractsRawDeflateBinaryEntry() {
+        val original = "synthetic vehicle metadata".toByteArray()
+        val deflater = java.util.zip.Deflater(java.util.zip.Deflater.DEFAULT_COMPRESSION, true)
+        deflater.setInput(original)
+        deflater.finish()
+        val compressed = ByteArray(256)
+        val compressedSize = deflater.deflate(compressed)
+        deflater.end()
+        val archive = ByteArray(512 + compressedSize)
+        compressed.copyInto(archive, 512, 0, compressedSize)
+        val entry = Rpf7Parser.Item.Binary("sample.meta", compressedSize.toLong(), 512L, original.size.toLong(), false)
+        assertArrayEquals(original, Rpf7Parser.extractBinary(archive, entry))
+    }
+
 }
