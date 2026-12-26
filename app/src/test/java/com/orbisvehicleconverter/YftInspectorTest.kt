@@ -35,8 +35,8 @@ class YftInspectorTest {
         putU64(system, 0x300, 0x50000320L)
         putU16(system, 0x308, 1)
         putU64(system, 0x320, 0x50000360L)
-        putU64(system, 0x368, 0x50000380L)
-        putU16(system, 0x370, 2)
+        putU64(system, 0x328, 0x50000380L)
+        putU16(system, 0x330, 2)
         putU64(system, 0x380, 0x50000400L)
         putU64(system, 0x388, 0x50000480L)
         // Synthetic Geometry headers and one-byte-valid buffer targets.
