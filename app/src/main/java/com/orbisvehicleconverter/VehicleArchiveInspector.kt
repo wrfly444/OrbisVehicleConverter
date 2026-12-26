@@ -16,13 +16,13 @@ data class VehicleArchiveReport(
         appendLine("Entries: $entryCount")
         appendLine("Expanded data scanned: $expandedBytes bytes")
         appendLine()
-        appendLine("Vehicle model files (.yft/.ydr): ${modelFiles.size}")
+        appendLine("Vehicle model files (.yft/.ydr): \${modelFiles.size}")
         modelFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Texture files (.ytd): ${textureFiles.size}")
+        appendLine("Texture files (.ytd): \${textureFiles.size}")
         textureFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Metadata files: ${metaFiles.size}")
+        appendLine("Metadata files: \${metaFiles.size}")
         metaFiles.take(80).forEach { appendLine("  $it") }
-        appendLine("Other files: ${otherFiles.size}")
+        appendLine("Other files: \${otherFiles.size}")
         otherFiles.take(40).forEach { appendLine("  $it") }
         appendLine()
         append("This is archive intake and inventory only; no PC-to-PS4 conversion or DLC.RPF export has been performed.")
@@ -48,7 +48,7 @@ object VehicleArchiveInspector {
                 if (++entries > MAX_ENTRIES) {
                     throw IllegalArgumentException("Archive contains more than $MAX_ENTRIES entries.")
                 }
-                val name = entry.name.replace('\\\\', '/')
+                val name = entry.name.replace('\\', '/')
                 val segments = name.split('/')
                 if (name.startsWith("/") || segments.any { it == ".." } ||
                     segments.any { it.contains(':') }) {
