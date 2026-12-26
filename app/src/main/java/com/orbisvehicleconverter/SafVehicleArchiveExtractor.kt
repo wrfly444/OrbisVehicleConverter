@@ -28,14 +28,16 @@ object SafVehicleArchiveExtractor {
         val treeId = DocumentsContract.getTreeDocumentId(treeUri)
         val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeId)
         val seen = mutableSetOf<String>()
+        val createdDocuments = mutableListOf<Uri>()
         val files = mutableListOf<String>()
         var entryCount = 0
         var fileCount = 0
         var directoryCount = 0
         var total = 0L
 
-        ZipInputStream(input).use { zip ->
-            while (true) {
+        try {
+            ZipInputStream(input).use { zip ->
+                while (true) {
                 val entry = zip.nextEntry ?: break
                 entryCount++
                 require(entryCount <= MAX_ENTRIES) {
@@ -48,12 +50,12 @@ object SafVehicleArchiveExtractor {
                 val segments = relativePath.split('/')
                 var parentUri = rootUri
                 for (segment in segments.dropLast(1)) {
-                    parentUri = findOrCreateDirectory(resolver, treeUri, parentUri, segment)
+                    parentUri = findOrCreateDirectory(resolver, treeUri, parentUri, segment, createdDocuments)
                 }
                 val leaf = segments.last()
 
                 if (entry.isDirectory) {
-                    findOrCreateDirectory(resolver, treeUri, parentUri, leaf)
+                    findOrCreateDirectory(resolver, treeUri, parentUri, leaf, createdDocuments)
                     directoryCount++
                 } else {
                     require(findChild(resolver, treeUri, parentUri, leaf) == null) {
@@ -62,6 +64,7 @@ object SafVehicleArchiveExtractor {
                     val fileUri = DocumentsContract.createDocument(
                         resolver, parentUri, "application/octet-stream", leaf
                     ) ?: throw IllegalArgumentException("Could not create output file: $relativePath")
+                    createdDocuments.add(fileUri)
                     val output = resolver.openOutputStream(fileUri, "w")
                         ?: throw IllegalArgumentException("Could not open output file: $relativePath")
                     var entryBytes = 0L
@@ -84,8 +87,14 @@ object SafVehicleArchiveExtractor {
                     fileCount++
                     files.add(relativePath)
                 }
-                zip.closeEntry()
+                    zip.closeEntry()
+                }
             }
+        } catch (failure: Exception) {
+            createdDocuments.asReversed().forEach { uri ->
+                runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            }
+            throw failure
         }
         return VehicleArchiveExtractionResult(fileCount, directoryCount, total, files)
     }
@@ -94,7 +103,8 @@ object SafVehicleArchiveExtractor {
         resolver: ContentResolver,
         treeUri: Uri,
         parentUri: Uri,
-        name: String
+        name: String,
+        createdDocuments: MutableList<Uri>
     ): Uri {
         val existing = findChild(resolver, treeUri, parentUri, name)
         if (existing != null) {
@@ -107,9 +117,11 @@ object SafVehicleArchiveExtractor {
             }
             return existing
         }
-        return DocumentsContract.createDocument(
+        val created = DocumentsContract.createDocument(
             resolver, parentUri, Document.MIME_TYPE_DIR, name
         ) ?: throw IllegalArgumentException("Could not create output directory: $name")
+        createdDocuments.add(created)
+        return created
     }
 
     private fun findChild(
