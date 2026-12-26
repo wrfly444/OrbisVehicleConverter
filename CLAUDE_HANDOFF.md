@@ -12,24 +12,26 @@ Review this Android/Kotlin repository and continue implementation only where for
 - RSC7 header parser, RAGE page-size flag decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
 - Bounds-checked RSC7 system/graphics virtual pointer resolver with integer and bounded system-string reads.
 - YFT/YTD container summary in the Android inspector.
-- Recursive indexing of nested RPF7 archives with a configurable depth limit, 128 MiB aggregate extraction budget and 20,000-node cap.
+- Read-only legacy YFT v162 FragType root metadata inspection: name when available, bounds center/radius, main drawable pointer presence, extra drawable count, and guarded physics child count.
+- Recursive indexing of nested RPF7 archives with depth, aggregate extraction and node-count limits.
 - Read-only scanning of common vehicle META text fields.
-- Synthetic JUnit tests for parser, malformed input, encrypted-table rejection, raw DEFLATE, raw-resource bounds and META scanning.
+- Synthetic JUnit tests including malformed input, encrypted-table rejection, decompression, pointer bounds, META scanning and YFT root metadata.
 - GitHub Actions workflow for unit tests and debug APK build.
 
 ## Not implemented
 - AES/NG RPF table decryption or encrypted payload decryption.
-- Resource decompression/reconstruction, RSC7 decoding, YFT/YTD parsing/editing.
+- YFT drawable geometry, skeleton, shader or full physics decoding.
+- YTD texture dictionary parsing and texture decoding.
 - PS4-specific resource conversion or output generation.
 - Full META schema validation.
 - Streaming support for large archives; current Android picker path reads at most 32 MiB into memory.
 
-## Required review
-1. Run the CI workflow and report actual build/test status.
-2. Audit RPF7 bit fields, offsets, size semantics and compression flags against authoritative references.
-3. Add fixtures from legally obtained archives and edge-case tests.
-4. Audit zip-bomb/resource-exhaustion protections and malformed offset handling.
-5. Research RSC7/YFT/YTD structures; implement read-only parsing first with fixture-based tests.
+## Required review / next steps
+1. Run CI and report actual build/test status.
+2. Validate RPF7/RSC7 parsing against legally obtained known-good fixtures.
+3. Extend YFT parsing from root metadata into drawable/geometry structures only after confirming layouts from authoritative references and fixtures.
+4. Add read-only YTD dictionary parsing with synthetic and real fixtures.
+5. Audit zip-bomb/resource-exhaustion protections and malformed offset handling.
 6. Investigate PS4 compatibility using known-good console samples. Keep unverified assumptions separate.
 7. Prioritize fixes with exact paths, reproducible failures and test results.
 
