@@ -14,11 +14,21 @@ object YftInspector {
         val valid: Boolean
     )
 
+    data class GeometryInfo(
+        val address: Long,
+        val indicesCount: Long,
+        val verticesCount: Int,
+        val vertexBufferValid: Boolean,
+        val indexBufferValid: Boolean,
+        val valid: Boolean
+    )
+
     data class LodInfo(
         val level: String,
         val modelCount: Int,
         val geometryCount: Int,
-        val valid: Boolean
+        val valid: Boolean,
+        val geometries: List<GeometryInfo> = emptyList()
     )
 
     data class DrawableReport(
@@ -217,6 +227,7 @@ object YftInspector {
 
             var geometryTotal = 0
             var valid = true
+            val geometryDetails = mutableListOf<GeometryInfo>()
             repeat(modelCount) { index ->
                 val modelAddress = u64(models.bytes, index * POINTER_SIZE)
                 val model = pointers.resolve(modelAddress, MODEL_MIN_SIZE)
@@ -230,16 +241,39 @@ object YftInspector {
                         warnings.add("$level model #${index + 1} geometry count exceeds the safety limit.")
                         valid = false
                     } else if (geometryCount > 0) {
-                        if (pointers.resolve(geometryAddress, geometryCount * POINTER_SIZE) == null) {
+                        val geometryArray = pointers.resolve(geometryAddress, geometryCount * POINTER_SIZE)
+                        if (geometryArray == null) {
                             warnings.add("$level model #${index + 1} geometry pointer array is outside the declared RSC7 segments.")
                             valid = false
                         } else {
-                            geometryTotal += geometryCount
+                            repeat(geometryCount) { geometryIndex ->
+                                val geometryAddressValue = u64(geometryArray.bytes, geometryIndex * POINTER_SIZE)
+                                val geometry = pointers.resolve(geometryAddressValue, GEOMETRY_MIN_SIZE)
+                                if (geometry == null) {
+                                    warnings.add("$level model #${index + 1} geometry #${geometryIndex + 1} header is outside the declared RSC7 segments.")
+                                    geometryDetails.add(GeometryInfo(geometryAddressValue, 0L, 0, false, false, false))
+                                    valid = false
+                                } else {
+                                    val vertexBufferAddress = u64(geometry.bytes, GEOMETRY_VERTEX_BUFFER_OFFSET)
+                                    val indexBufferAddress = u64(geometry.bytes, GEOMETRY_INDEX_BUFFER_OFFSET)
+                                    val indicesCount = u32(geometry.bytes, GEOMETRY_INDICES_COUNT_OFFSET)
+                                    val verticesCount = u16(geometry.bytes, GEOMETRY_VERTICES_COUNT_OFFSET)
+                                    val vertexBufferValid = vertexBufferAddress != 0L && pointers.resolve(vertexBufferAddress, 1) != null
+                                    val indexBufferValid = indexBufferAddress != 0L && pointers.resolve(indexBufferAddress, 1) != null
+                                    val geometryValid = (verticesCount == 0 || vertexBufferValid) && (indicesCount == 0L || indexBufferValid)
+                                    if (!geometryValid) {
+                                        warnings.add("$level model #${index + 1} geometry #${geometryIndex + 1} has a missing or invalid buffer pointer.")
+                                        valid = false
+                                    }
+                                    geometryDetails.add(GeometryInfo(geometryAddressValue, indicesCount, verticesCount, vertexBufferValid, indexBufferValid, geometryValid))
+                                    geometryTotal++
+                                }
+                            }
                         }
                     }
                 }
             }
-            lods.add(LodInfo(level, modelCount, geometryTotal, valid))
+            lods.add(LodInfo(level, modelCount, geometryTotal, valid, geometryDetails))
         }
         fragmentWarnings.addAll(warnings)
         return DrawableReport(lods, warnings)
@@ -273,6 +307,11 @@ object YftInspector {
     private const val MODEL_MIN_SIZE = 0x12
     private const val MODEL_GEOMETRIES_POINTER_OFFSET = 0x08
     private const val MODEL_GEOMETRY_COUNT_OFFSET = 0x10
+    private const val GEOMETRY_MIN_SIZE = 0x62
+    private const val GEOMETRY_VERTEX_BUFFER_OFFSET = 0x18
+    private const val GEOMETRY_INDEX_BUFFER_OFFSET = 0x38
+    private const val GEOMETRY_INDICES_COUNT_OFFSET = 0x58
+    private const val GEOMETRY_VERTICES_COUNT_OFFSET = 0x60
     private const val MAX_MODELS_PER_LOD = 1024
     private const val MAX_GEOMETRIES_PER_MODEL = 4096
 }
