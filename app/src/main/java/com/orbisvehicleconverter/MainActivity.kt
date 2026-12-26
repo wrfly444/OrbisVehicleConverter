@@ -109,7 +109,7 @@ class MainActivity : Activity() {
             setTextColor(muted)
             setPadding(0, dp(16), 0, dp(8))
         }
-        extractButton = pixelButton("استخراج ZIP إلى مجلد", false).apply {
+        extractButton = pixelButton("فك الضغط والبحث عن السيارة", false).apply {
             isEnabled = false
             setOnClickListener { chooseExtractionFolder() }
         }
@@ -301,11 +301,32 @@ class MainActivity : Activity() {
                         appendLine("المجلدات: ${extracted.directoryCount}")
                         appendLine("الحجم بعد الاستخراج: ${extracted.expandedBytes} bytes")
                         appendLine()
-                        appendLine("أول المسارات:")
-                        extracted.extractedFiles.take(80).forEach { appendLine("  $it") }
-                        if (extracted.fileCount > 80) appendLine("... و ${extracted.fileCount - 80} ملف آخر.")
+                        val discovery = VehicleAssetDiscovery.discover(extracted.extractedFiles)
+                        appendLine("اكتمل فك الضغط والبحث التلقائي عن ملفات السيارة")
+                        appendLine("الملفات المستخرجة: ${extracted.fileCount}")
+                        appendLine("المجلدات: ${extracted.directoryCount}")
+                        appendLine("الحجم بعد الاستخراج: ${extracted.expandedBytes} bytes")
                         appendLine()
-                        append("استخراج فقط؛ لم يتم تحويل أصول الكمبيوتر إلى صيغ PS4.")
+                        appendLine("مجموعات المركبات المكتشفة: ${discovery.groups.size}")
+                        discovery.groups.take(40).forEach { group ->
+                            appendLine()
+                            appendLine("المجموعة: ${group.key}")
+                            appendLine("  ملفات الموديل: ${group.models.size}")
+                            group.models.take(12).forEach { appendLine("    $it") }
+                            appendLine("  ملفات الخامات: ${group.textures.size}")
+                            group.textures.take(12).forEach { appendLine("    $it") }
+                            appendLine("  ملفات البيانات: ${group.metadata.size}")
+                            group.metadata.take(8).forEach { appendLine("    $it") }
+                            appendLine("  ملفات مساعدة: ${group.supporting.size}")
+                            group.supporting.take(8).forEach { appendLine("    $it") }
+                        }
+                        if (discovery.ungrouped.isNotEmpty()) {
+                            appendLine()
+                            appendLine("ملفات أخرى: ${discovery.ungrouped.size}")
+                            discovery.ungrouped.take(30).forEach { appendLine("  $it") }
+                        }
+                        appendLine()
+                        append("تم الاكتشاف والتجميع. التحويل الفعلي إلى PS4 وبناء DLC.RPF ما زالا قيد التطوير.")
                     }
                 }
             } catch (e: Exception) {
