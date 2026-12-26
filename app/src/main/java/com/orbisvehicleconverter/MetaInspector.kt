@@ -2,7 +2,7 @@ package com.orbisvehicleconverter
 
 /** Read-only scanner for common GTA vehicle META tags; not a full schema validator. */
 object MetaInspector {
-    private val ignoredMarkup = Regex("""<!--\s\S]*?-->|<!\[CDATA\[\s\S]*?]]>|<\?\s\S*?\?>|<!DOCTYPE[\s\S]*?>""", RegexOption.IGNORE_CASE)
+    private val ignoredMarkup = Regex("""<!--[\s\S]*?-->|<!\[CDATA\[\s\S]*?]]>|<\?[\s\S]*?\?>|<!DOCTYPE[\s\S]*?>""", RegexOption.IGNORE_CASE)
     private val tagRegex = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*)\\b[^>]*>")
     private val fields = listOf("modelName", "txdName", "handlingId", "gameName", "vehicleMakeName", "audioNameHash")
 
@@ -22,7 +22,7 @@ object MetaInspector {
         val warnings = mutableListOf<String>()
         if (tags.isEmpty()) warnings.add("No XML-style tags found.")
         if (!scanText.trimStart().startsWith("<")) warnings.add("Content does not begin with an XML element.")
-        if (Regex("""<!DOCTYPE\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) warnings.add("DOCTYPE declarations are skipped.")
+        if (Regex("""<!DOCTYPE\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) warnings.add("DOCTYPE declarations are skipped.")
         return Report(tags.firstOrNull { it != "Item" && it != "item" }, tags.size, found, warnings)
     }
 }
