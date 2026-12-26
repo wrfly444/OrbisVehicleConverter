@@ -26,6 +26,43 @@ object YftInspector {
         val indexBufferSegment: String?,
         val indexBufferOffset: Int?,
         val indexBufferAvailableBytes: Int?,
+        val valid: Boolean,
+        val vertexBuffer: VertexBufferInfo? = null,
+        val indexBuffer: IndexBufferInfo? = null
+    )
+
+    data class VertexDeclarationInfo(
+        val address: Long,
+        val stride: Int,
+        val channelCount: Int,
+        val presentChannels: Int,
+        val computedStride: Int,
+        val valid: Boolean
+    )
+
+    data class VertexBufferInfo(
+        val address: Long,
+        val stride: Int,
+        val count: Long,
+        val dataAddress: Long,
+        val dataSegment: String?,
+        val dataOffset: Int?,
+        val availableBytes: Int?,
+        val requiredBytes: Long,
+        val dataValid: Boolean,
+        val declaration: VertexDeclarationInfo?,
+        val valid: Boolean
+    )
+
+    data class IndexBufferInfo(
+        val address: Long,
+        val count: Long,
+        val dataAddress: Long,
+        val dataSegment: String?,
+        val dataOffset: Int?,
+        val availableBytes: Int?,
+        val requiredBytes: Long,
+        val dataValid: Boolean,
         val valid: Boolean
     )
 
@@ -268,9 +305,14 @@ object YftInspector {
                                     val indexResolved = if (indexBufferAddress == 0L) null else pointers.resolve(indexBufferAddress, 1)
                                     val vertexBufferValid = vertexResolved != null
                                     val indexBufferValid = indexResolved != null
-                                    val geometryValid = (verticesCount == 0 || vertexBufferValid) && (indicesCount == 0L || indexBufferValid)
+                                    val label = "$level model #${index + 1} geometry #${geometryIndex + 1}"
+                                    val vertexInfo = if (vertexBufferValid) inspectVertexBuffer(pointers, vertexBufferAddress, verticesCount.toLong(), warnings, "$label vertex buffer") else null
+                                    val indexInfo = if (indexBufferValid) inspectIndexBuffer(pointers, indexBufferAddress, indicesCount, warnings, "$label index buffer") else null
+                                    val geometryValid = (verticesCount == 0 || vertexBufferValid) &&
+                                        (indicesCount == 0L || indexBufferValid) &&
+                                        (vertexInfo?.valid != false) && (indexInfo?.valid != false)
                                     if (!geometryValid) {
-                                        warnings.add("$level model #${index + 1} geometry #${geometryIndex + 1} has a missing or invalid buffer pointer.")
+                                        warnings.add("$label has a missing, truncated, or inconsistent buffer structure.")
                                         valid = false
                                     }
                                     geometryDetails.add(
@@ -281,7 +323,7 @@ object YftInspector {
                                             if (vertexBufferValid) pointers.availableBytes(vertexBufferAddress) else null,
                                             indexResolved?.segment?.name, indexResolved?.offset,
                                             if (indexBufferValid) pointers.availableBytes(indexBufferAddress) else null,
-                                            geometryValid
+                                            geometryValid, vertexInfo, indexInfo
                                         )
                                     )
                                     geometryTotal++
@@ -295,6 +337,81 @@ object YftInspector {
         }
         fragmentWarnings.addAll(warnings)
         return DrawableReport(lods, warnings)
+    }
+
+    private fun inspectVertexBuffer(
+        pointers: Rsc7PointerReader,
+        address: Long,
+        expectedVertices: Long,
+        warnings: MutableList<String>,
+        label: String
+    ): VertexBufferInfo? {
+        val header = pointers.resolve(address, VERTEX_BUFFER_MIN_SIZE) ?: run {
+            warnings.add("$label header is outside the declared RSC7 segments.")
+            return null
+        }
+        val stride = u16(header.bytes, 0x08)
+        val dataAddress = u64(header.bytes, 0x10)
+        val count = u32(header.bytes, 0x18)
+        val declarationAddress = u64(header.bytes, 0x30)
+        val required = count * stride.toLong()
+        val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, required.toInt())
+        val declaration = if (declarationAddress == 0L) null else inspectVertexDeclaration(pointers, declarationAddress)
+        val dataValid = required == 0L || dataResolved != null
+        val valid = stride > 0 && count <= MAX_BUFFER_ELEMENTS && count == expectedVertices &&
+            dataValid && declaration?.valid == true && declaration.stride == stride
+        if (!valid) warnings.add("$label has invalid stride/count, data bounds, or vertex declaration.")
+        return VertexBufferInfo(
+            address, stride, count, dataAddress, dataResolved?.segment?.name, dataResolved?.offset,
+            if (dataAddress != 0L) pointers.availableBytes(dataAddress) else null,
+            required, dataValid, declaration, valid
+        )
+    }
+
+    private fun inspectIndexBuffer(
+        pointers: Rsc7PointerReader,
+        address: Long,
+        expectedIndices: Long,
+        warnings: MutableList<String>,
+        label: String
+    ): IndexBufferInfo? {
+        val header = pointers.resolve(address, INDEX_BUFFER_MIN_SIZE) ?: run {
+            warnings.add("$label header is outside the declared RSC7 segments.")
+            return null
+        }
+        val count = u32(header.bytes, 0x08)
+        val dataAddress = u64(header.bytes, 0x10)
+        val required = count * 2L
+        val dataResolved = if (dataAddress == 0L || required > Int.MAX_VALUE) null else pointers.resolve(dataAddress, required.toInt())
+        val dataValid = required == 0L || dataResolved != null
+        val valid = count <= MAX_BUFFER_ELEMENTS && count == expectedIndices && dataValid
+        if (!valid) warnings.add("$label has invalid count or its 16-bit index data is outside the declared segments.")
+        return IndexBufferInfo(
+            address, count, dataAddress, dataResolved?.segment?.name, dataResolved?.offset,
+            if (dataAddress != 0L) pointers.availableBytes(dataAddress) else null,
+            required, dataValid, valid
+        )
+    }
+
+    private fun inspectVertexDeclaration(
+        pointers: Rsc7PointerReader,
+        address: Long
+    ): VertexDeclarationInfo? {
+        val declaration = pointers.resolve(address, VERTEX_DECLARATION_MIN_SIZE) ?: return null
+        val flags = u32(declaration.bytes, 0).toInt() and 0xFFFF
+        val stride = u16(declaration.bytes, 0x04)
+        val channelCount = declaration.bytes[0x06].toInt() and 0xFF
+        var computedStride = 0
+        var presentChannels = 0
+        for (channel in 0 until 16) {
+            if ((flags and (1 shl channel)) == 0) continue
+            val packed = declaration.bytes[0x08 + channel / 2].toInt() and 0xFF
+            val typeCode = if (channel % 2 == 0) packed and 0x0F else (packed ushr 4) and 0x0F
+            computedStride += VERTEX_COMPONENT_SIZES[typeCode]
+            presentChannels++
+        }
+        val valid = stride > 0 && presentChannels == channelCount && computedStride == stride
+        return VertexDeclarationInfo(address, stride, channelCount, presentChannels, computedStride, valid)
     }
 
     private fun u16(data: ByteArray, offset: Int): Int =
@@ -330,6 +447,11 @@ object YftInspector {
     private const val GEOMETRY_INDEX_BUFFER_OFFSET = 0x38
     private const val GEOMETRY_INDICES_COUNT_OFFSET = 0x58
     private const val GEOMETRY_VERTICES_COUNT_OFFSET = 0x60
+    private const val VERTEX_BUFFER_MIN_SIZE = 0x38
+    private const val INDEX_BUFFER_MIN_SIZE = 0x18
+    private const val VERTEX_DECLARATION_MIN_SIZE = 0x48
+    private const val MAX_BUFFER_ELEMENTS = 10_000_000L
+    private val VERTEX_COMPONENT_SIZES = intArrayOf(2, 4, 4, 8, 8, 8, 12, 16, 4, 4, 4, 4, 4, 2, 2, 4)
     private const val MAX_MODELS_PER_LOD = 1024
     private const val MAX_GEOMETRIES_PER_MODEL = 4096
 }
