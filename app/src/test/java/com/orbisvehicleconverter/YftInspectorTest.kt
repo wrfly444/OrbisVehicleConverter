@@ -82,7 +82,7 @@ class YftInspectorTest {
         return ByteArray(16 + length).also {
             "RSC7".toByteArray().copyInto(it, 0)
             putU32(it, 4, version)
-            putU32(it, 8, 0x02000000)
+            putU32(it, 8, 0x01000000)
             putU32(it, 12, 0)
             compressed.copyInto(it, 16, 0, length)
         }
@@ -171,7 +171,7 @@ class YftInspectorTest {
         return ByteArray(16 + length).also {
             "RSC7".toByteArray().copyInto(it, 0)
             putU32(it, 4, 162)
-            putU32(it, 8, 0x02000000)
+            putU32(it, 8, 0x01000000)
             compressed.copyInto(it, 16, 0, length)
         }
     }
