@@ -23,10 +23,10 @@ object Rpf7Parser {
         val namesLength = u32(data, 8) and 0x0FFFFFFFL
         val encryption = u32(data, 12)
         require(count in 1..1_000_000L) { "Invalid entry count: $count" }
-        require(HEADER.toLong() + count * ENTRY + namesLength <= data.size.toLong()) { "RPF7 table or names are truncated." }
         require(encryption == 0L || encryption == OPEN_TAG) {
             "Encrypted or unsupported RPF7 table (0x" + encryption.toString(16) + "). Matching game keys are required."
         }
+        require(HEADER.toLong() + count * ENTRY + namesLength <= data.size.toLong()) { "RPF7 table or names are truncated." }
         val namesStart = HEADER + (count * ENTRY).toInt()
         val result = ArrayList<Item>(count.toInt())
         repeat(count.toInt()) { i ->
