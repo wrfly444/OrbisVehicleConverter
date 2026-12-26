@@ -16,11 +16,11 @@ class Rsc7PointerReader(
         val segment: Segment
         val offset: Long
         when {
-            (address and GRAPHICS_BASE) == GRAPHICS_BASE -> {
+            address >= GRAPHICS_BASE && address < GRAPHICS_BASE + VIRTUAL_SEGMENT_RANGE -> {
                 segment = Segment.GRAPHICS
                 offset = address - GRAPHICS_BASE
             }
-            (address and SYSTEM_BASE) == SYSTEM_BASE -> {
+            address >= SYSTEM_BASE && address < SYSTEM_BASE + VIRTUAL_SEGMENT_RANGE -> {
                 segment = Segment.SYSTEM
                 offset = address - SYSTEM_BASE
             }
@@ -61,5 +61,6 @@ class Rsc7PointerReader(
     companion object {
         const val SYSTEM_BASE = 0x50000000L
         const val GRAPHICS_BASE = 0x60000000L
+        private const val VIRTUAL_SEGMENT_RANGE = 0x10000000L
     }
 }
