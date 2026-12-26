@@ -5,7 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import com.github.junrar.Junrar
+import com.github.junrar.Archive
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import java.io.File
 import java.io.FileOutputStream
@@ -47,13 +47,91 @@ object ExternalArchiveExtractor {
             val extractedRoot = File(tempRoot, "contents")
             require(extractedRoot.mkdirs()) { "Could not create extraction workspace." }
             when (extension.lowercase()) {
-                "rar" -> Junrar.extract(archiveFile, extractedRoot)
+                "rar" -> extractRar(archiveFile, extractedRoot)
                 "7z" -> extractSevenZ(archiveFile, extractedRoot)
                 else -> throw IllegalArgumentException("Unsupported archive format: .$extension")
             }
             return importTree(context, extractedRoot, treeUri)
         } finally {
             tempRoot.deleteRecursively()
+        }
+    }
+
+
+    /**
+     * Extracts RAR entries one at a time with declared and observed size limits.
+     * Link/redirection entries are rejected; paths are normalized before writing.
+     */
+    private fun extractRar(archiveFile: File, destination: File) {
+        val root = destination.canonicalFile
+        val rootPrefix = root.path + File.separator
+        val seen = mutableSetOf<String>()
+        var total = 0L
+
+        Archive(archiveFile).use { rar ->
+            require(!rar.isEncrypted) { "Encrypted RAR archives are not supported." }
+            val headers = rar.fileHeaders
+            require(headers.size <= MAX_ENTRIES) {
+                "Archive contains more than $MAX_ENTRIES entries."
+            }
+
+            for (header in headers) {
+                require(!header.isEncrypted) { "Encrypted RAR entries are not supported." }
+                require(header.redirection == null) {
+                    "RAR link/redirection entries are not supported: ${header.fileName}"
+                }
+                val relative = VehicleArchiveExtractor.normalizeEntryPath(header.fileName)
+                require(seen.add(relative.lowercase())) {
+                    "Duplicate archive path rejected: $relative"
+                }
+                val output = File(root, relative).canonicalFile
+                require(output.path.startsWith(rootPrefix)) {
+                    "Unsafe archive path rejected: ${header.fileName}"
+                }
+
+                if (header.isDirectory) {
+                    require(output.mkdirs() || output.isDirectory) {
+                        "Could not create directory: $relative"
+                    }
+                } else {
+                    val declaredSize = header.fullUnpackSize
+                    require(declaredSize in 0..MAX_ENTRY_BYTES) {
+                        "Entry exceeds 32 MiB extraction limit: $relative"
+                    }
+                    total += declaredSize
+                    require(total <= MAX_TOTAL_BYTES) {
+                        "Expanded archive exceeds 128 MiB extraction limit."
+                    }
+                    val parent = output.parentFile
+                        ?: throw IllegalArgumentException("Entry has no parent: $relative")
+                    require(parent.mkdirs() || parent.isDirectory) {
+                        "Could not create directory for: $relative"
+                    }
+                    require(!output.exists()) { "Duplicate archive path rejected: $relative" }
+
+                    var actualBytes = 0L
+                    rar.getInputStream(header).use { source ->
+                        FileOutputStream(output).use { sink ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val read = source.read(buffer)
+                                if (read < 0) break
+                                actualBytes += read
+                                require(actualBytes <= MAX_ENTRY_BYTES) {
+                                    "Entry exceeds 32 MiB extraction limit: $relative"
+                                }
+                                require(actualBytes <= declaredSize) {
+                                    "Entry expanded beyond its declared size: $relative"
+                                }
+                                sink.write(buffer, 0, read)
+                            }
+                        }
+                    }
+                    require(actualBytes == declaredSize) {
+                        "Extracted size does not match the RAR header: $relative"
+                    }
+                }
+            }
         }
     }
 
