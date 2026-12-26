@@ -61,7 +61,26 @@ object AssetInspector {
             appendLine("Graphics segment: ${resource.graphics.size} bytes")
             appendLine("System flags: 0x${resource.header.systemFlags.toString(16)}")
             appendLine("Graphics flags: 0x${resource.header.graphicsFlags.toString(16)}")
-            append("Container decompression only; YFT/YTD structures and PS4 conversion are not implemented.")
+            if (ext == "yft") {
+                appendLine("Container decompression completed.")
+                appendLine()
+                try {
+                    val fragment = YftInspector.inspect(bytes)
+                    appendLine("YFT fragment metadata (read-only)")
+                    appendLine("Name: ${fragment.name ?: "not present"}")
+                    appendLine("Bounds center: ${fragment.boundCenter.joinToString(", ")}")
+                    appendLine("Bounds radius: ${fragment.boundRadius}")
+                    appendLine("Main drawable pointer: ${if (fragment.hasMainDrawable) "present" else "not present"}")
+                    appendLine("Extra drawable count: ${fragment.extraDrawableCount}")
+                    appendLine("Physics child count: ${fragment.physicsChildCount?.toString() ?: "unavailable"}")
+                    fragment.warnings.forEach { appendLine("Warning: $it") }
+                    append("Geometry decoding, texture parsing and PS4 conversion are not implemented.")
+                } catch (e: IllegalArgumentException) {
+                    append("YFT structure inspection failed: ${e.message}")
+                }
+            } else {
+                append("Container decompression only; YTD texture structures and PS4 conversion are not implemented.")
+            }
         }
     } catch (e: IllegalArgumentException) {
         "RSC7 inspection failed: ${e.message}"
