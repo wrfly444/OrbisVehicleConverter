@@ -17,7 +17,9 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var report: TextView
     private lateinit var chooseButton: Button
+    private lateinit var extractButton: Button
     private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var selectedZipUri: Uri? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +33,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val note = TextView(this).apply {
-            text = "Choose a vehicle ZIP package to inspect its contents, or select an RPF7, YFT, YTD or META file."
+            text = "Choose a vehicle ZIP package to inspect its contents and safely extract it into a folder you select."
             textSize = 14f
             setPadding(0, 16, 0, 24)
         }
@@ -39,14 +41,20 @@ class MainActivity : Activity() {
             text = "Choose vehicle archive or file"
             setOnClickListener { openPicker() }
         }
+        extractButton = Button(this).apply {
+            text = "Extract ZIP to selected folder"
+            isEnabled = false
+            setOnClickListener { chooseExtractionFolder() }
+        }
         report = TextView(this).apply {
             textSize = 14f
             setPadding(0, 24, 0, 0)
-            text = "Ready. ZIP inventory and read-only asset inspection are available. PS4 conversion/export is not implemented yet."
+            text = "Ready. ZIP inventory and bounded extraction are available. PC-to-PS4 conversion/export is not implemented yet."
         }
         layout.addView(title)
         layout.addView(note)
         layout.addView(chooseButton)
+        layout.addView(extractButton)
         layout.addView(report)
         setContentView(ScrollView(this).apply { addView(layout) })
     }
@@ -55,15 +63,50 @@ class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
-        startActivityForResult(intent, 1001)
+        startActivityForResult(intent, REQUEST_PICK_FILE)
     }
 
-    @Deprecated("Uses the platform document picker for this prototype.")
+    private fun chooseExtractionFolder() {
+        if (selectedZipUri == null) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
+        }
+        startActivityForResult(intent, REQUEST_PICK_FOLDER)
+    }
+
+    @Deprecated("Uses Android's Storage Access Framework for broad device compatibility.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 1001 && resultCode == RESULT_OK) {
-            data?.data?.let(::inspect)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data!!
+        when (requestCode) {
+            REQUEST_PICK_FILE -> {
+                selectedZipUri = if (displayName(uri).substringAfterLast('.', "").equals("zip", true)) uri else null
+                extractButton.isEnabled = selectedZipUri != null
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: SecurityException) {
+                    // Some document providers grant only a temporary read permission.
+                }
+                inspect(uri)
+            }
+            REQUEST_PICK_FOLDER -> {
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                } catch (_: SecurityException) {
+                    // The current activity grant remains usable for this extraction.
+                }
+                extractSelectedZip(uri)
+            }
         }
     }
 
@@ -77,9 +120,14 @@ class MainActivity : Activity() {
         return uri.lastPathSegment ?: "selected file"
     }
 
+    private fun setBusy(busy: Boolean) {
+        chooseButton.isEnabled = !busy
+        extractButton.isEnabled = !busy && selectedZipUri != null
+    }
+
     private fun inspect(uri: Uri) {
         val name = displayName(uri)
-        chooseButton.isEnabled = false
+        setBusy(true)
         report.text = "Scanning $name…"
         scanExecutor.execute {
             val result = try {
@@ -90,7 +138,43 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
                     report.text = result
-                    chooseButton.isEnabled = true
+                    setBusy(false)
+                }
+            }
+        }
+    }
+
+    private fun extractSelectedZip(folderUri: Uri) {
+        val zipUri = selectedZipUri ?: return
+        val name = displayName(zipUri)
+        setBusy(true)
+        report.text = "Extracting $name into the selected folder…"
+        scanExecutor.execute {
+            val result = try {
+                val input = contentResolver.openInputStream(zipUri)
+                    ?: throw IllegalArgumentException("Could not open the selected ZIP archive.")
+                input.use {
+                    val extracted = SafVehicleArchiveExtractor.extract(this, it, folderUri)
+                    buildString {
+                        appendLine("ZIP extraction completed")
+                        appendLine("Files written: ${extracted.fileCount}")
+                        appendLine("Directories created: ${extracted.directoryCount}")
+                        appendLine("Expanded data written: ${extracted.expandedBytes} bytes")
+                        appendLine()
+                        appendLine("First extracted paths:")
+                        extracted.extractedFiles.take(80).forEach { appendLine("  $it") }
+                        if (extracted.fileCount > 80) appendLine("…and ${extracted.fileCount - 80} more files.")
+                        appendLine()
+                        append("Extraction only. PC assets have not been converted to PS4 formats.")
+                    }
+                }
+            } catch (e: Exception) {
+                "Extraction failed: ${e.message ?: e.javaClass.simpleName}"
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    report.text = result
+                    setBusy(false)
                 }
             }
         }
@@ -126,5 +210,10 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         scanExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val REQUEST_PICK_FILE = 1001
+        const val REQUEST_PICK_FOLDER = 1002
     }
 }
