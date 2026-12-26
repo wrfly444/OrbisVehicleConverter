@@ -6,24 +6,25 @@ An Android/Kotlin prototype for inspecting GTA V vehicle packages and selected g
 
 - Android document picker for local files.
 - ZIP vehicle-package inventory without extracting files to disk.
-- ZIP path traversal checks and scan limits: 5,000 entries, 32 MiB per entry, and 128 MiB total expanded data.
+- Safe ZIP extraction into a user-selected Android folder using the Storage Access Framework.
+- ZIP path traversal checks, duplicate-path and overwrite protection, and bounded extraction: 5,000 entries, 32 MiB per entry, and 128 MiB total expanded data.
 - Inventory of vehicle model files (`.yft`, `.ydr`), textures (`.ytd`), META/XML files, and other entries.
-- Background archive/file inspection so scans do not run on the Android UI thread.
+- Background archive/file inspection and extraction so long operations do not run on the Android UI thread.
 - RPF7 signature/header validation and structural listing of supported unencrypted archive tables.
-- Bounded extraction of supported unencrypted binary entries and raw resource payloads.
+- Bounded extraction of supported unencrypted RPF7 binary entries and raw resource payloads.
 - RSC7 header validation and bounded decompression of system/graphics segments.
 - Read-only legacy YFT v162 structural inspection, including selected drawable, LOD, geometry and buffer metadata checks.
 - Lightweight read-only META text scanning.
-- Synthetic unit tests for archive parsing, safety limits, resource bounds, metadata scanning and selected YFT structures.
+- Synthetic unit tests for ZIP inventory/extraction, traversal protection, overwrite refusal, archive parsing, resource bounds, metadata scanning and selected YFT structures.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
 
-**This project is not yet a PC-to-PS4 vehicle converter.** ZIP intake currently inventories files only. It does not unpack a complete mod for conversion, convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
+**This project is not yet a PC-to-PS4 vehicle converter.** ZIP intake and extraction are implemented, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
 
 RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons, physics or textures, nor rebuild console-specific resource layouts.
 
-Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation.
+Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. Extraction is limited to ZIP archives and intentionally refuses entries above the safety limits.
 
 ## Build
 
@@ -36,7 +37,7 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 
 ## Roadmap
 
-1. Add robust archive extraction and broader archive-format support.
+1. Add broader archive-format support for RAR/7Z after selecting and validating suitable Android libraries.
 2. Validate parsers against legally obtained real-world sample assets.
 3. Extend read-only parsing for YTD textures, META schemas and additional resource versions.
 4. Decode model geometry, vertex attributes, materials and skeleton data.
