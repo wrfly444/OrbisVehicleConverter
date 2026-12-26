@@ -144,6 +144,7 @@ object ExternalArchiveExtractor {
                 val entry = sevenZ.nextEntry ?: break
                 count++
                 require(count <= MAX_ENTRIES) { "Archive contains more than $MAX_ENTRIES entries." }
+                SevenZEntryPolicy.validate(entry, MAX_ENTRY_BYTES)
                 val relative = VehicleArchiveExtractor.normalizeEntryPath(entry.name)
                 require(seen.add(relative.lowercase())) {
                     "Duplicate archive path rejected: $relative"
@@ -168,17 +169,23 @@ object ExternalArchiveExtractor {
                         val buffer = ByteArray(8192)
                         while (true) {
                             val read = sevenZ.read(buffer)
-                            if (read <= 0) break
+                            if (read < 0) break
                             entryBytes += read
                             total += read
                             require(entryBytes <= MAX_ENTRY_BYTES) {
                                 "Entry exceeds 32 MiB extraction limit: $relative"
+                            }
+                            require(entryBytes <= entry.size) {
+                                "Entry expanded beyond its declared size: $relative"
                             }
                             require(total <= MAX_TOTAL_BYTES) {
                                 "Expanded archive exceeds 128 MiB extraction limit."
                             }
                             sink.write(buffer, 0, read)
                         }
+                    }
+                    require(entryBytes == entry.size) {
+                        "Extracted size does not match the 7Z header: $relative"
                     }
                 }
             }
