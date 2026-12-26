@@ -1,46 +1,39 @@
-# Third-party vehicle conversion engine research
+# Third-party converter research — scope and compatibility
 
-## Candidate project
+## Current project target
 
-- Project: [GTAV Menu](https://github.com/RaringM/ps5-gtav-menu)
-- Upstream author: Miles Richey
-- License: MIT (see [GTAV Menu LICENSE](https://github.com/RaringM/ps5-gtav-menu/blob/main/LICENSE))
-- Relevant public tools: `tools/convert_vehicle.py`, `tools/convert_vehicle_replace.py`,
-  and `tools/ps4_fragment_convert.ps1`.
-- Upstream pack-author guide: [docs/pack-author-guide.md](https://github.com/RaringM/ps5-gtav-menu/blob/main/docs/pack-author-guide.md).
+The app targets **Orbx Engine v1.4** for GTA V on PS4. It is not an Orbis file-system converter and it must not infer console compatibility from a different title ID or game update.
 
-The upstream project is substantially more complete than this Android prototype for PC vehicle
-conversion. Its vehicle pipeline handles model resources, texture conversion, metadata and pack
-validation. The PS4 fragment helper uses CodeWalker to load and re-save Legacy YFT v162 fragments,
-with checks that serialized geometry and vertex/index payloads are preserved.
+The public Orbx v1.4 description lists support for GTA V update 1.56 and loader inputs such as RPF, DLC RPF, XML, OMT, META, DAT, GXT2 and GFX, including `dlclist.xml` support. These are loader/package capabilities only. They do not establish that arbitrary PC `.yft`, `.ydr` or `.ytd` assets can be copied unchanged into an Orbx package.
 
-## Why it is not copied wholesale into this Android app yet
+## Previously evaluated upstream project
 
-The upstream converter is a host-side Python 3.11+ toolchain (with NumPy and a large set of
-companion modules), and its PS4 fragment helper is PowerShell plus CodeWalker.Core.dll. It also
-requires verified retail templates from the matching game build. These are not drop-in Android
-Kotlin libraries; copying only one script would leave its imports, format helpers, templates and
-validation chain missing.
+The repository previously evaluated [GTAV Menu](https://github.com/RaringM/ps5-gtav-menu) and its vehicle conversion scripts as a possible source of ideas. Its published tooling uses a host-side Python/PowerShell toolchain and supporting libraries/templates; it is not a drop-in Android/Kotlin converter.
 
-Most importantly, the upstream published PS4 profile is **CUSA00411 / 01.57**. This app's intended
-target is **CUSA00419 / 01.56**. A converter profile for another title ID/build is not evidence of
-compatibility. The upstream profile must not be silently relabelled or used as a template for this
-target.
+That research concerned a separate target profile and is **not evidence of compatibility with Orbx Engine v1.4**. Do not relabel another project's profile, templates, output files or validation results as Orbx-compatible.
 
-## Integration policy
+## Integration requirements
 
-1. Preserve upstream copyright and MIT terms for any source file actually imported or adapted.
-2. Port or wrap complete, independently testable components; do not copy isolated functions with
-   hidden dependencies.
-3. Keep the upstream CUSA00411/01.57 profile separate from the requested CUSA00419/01.56 profile.
-4. Require matching, user-supplied/authorized retail templates and real sample assets before
-   enabling conversion output.
-5. Keep the app in inspection-only mode for unsupported resources. Never emit a file labelled as a
-   PS4-ready vehicle pack unless the target-specific validators pass.
+1. Keep third-party code and its license notices intact if any component is ever imported or adapted.
+2. Port or wrap complete, independently testable components; do not copy isolated functions with unresolved dependencies.
+3. Require format documentation and known-good, authorized Orbx/PS4 reference assets before implementing target-specific serialization.
+4. Validate geometry, vertex attributes, indices, skeletons, materials, shaders, textures and metadata independently before assembling a package.
+5. Keep unsupported or unverified resources in inspection-only mode.
+6. Never label generated output as PS4/Orbx-ready until target-specific structural validation and an in-game test both pass.
 
 ## Current status
 
-This commit records the evaluated upstream engine and its license. No upstream conversion code has
-been embedded yet, and this app still does not produce a working PS4 vehicle DLC. The next viable
-integration step is to isolate the portable asset parsing/repair components and determine which
-parts can be run or replaced on Android without the Python/PowerShell host toolchain.
+The Android app currently supports archive intake/extraction, asset discovery, and partial read-only inspection of selected RPF7/RSC7/YFT/YTD structures. It includes a linear BC1 decoder primitive, but does not yet implement the full PS4 texture untile/rebuild path.
+
+**PC-to-Orbx conversion, Orbx DLC/RPF assembly, and in-game validation remain unimplemented.** Synthetic unit tests validate constructed parser fixtures only; they are not proof of compatibility with real vehicle mods or Orbx.
+
+## References
+
+- [Orbx Engine v1.4](https://www.mediafire.com/file/gsiqvku2x06bo4n/Orbx+Engine+v1.4.7z/file) — user-provided target package; inspect its documentation and sample structure locally.
+- [GTAV Menu upstream research project](https://github.com/RaringM/ps5-gtav-menu) — separate project, not an Orbx compatibility profile.
+- [RPF7 archive format notes](https://blancodagoat.dev/gtav-rage-formats/rpf-archives/)
+- [RSC7/YTD/YFT resource structure notes](https://blancodagoat.dev/gtav-rage-formats/resources/)
+- [RPF7 parser implementation notes](https://github.com/Bobrokus/rpf7-docs)
+- [RPF7 archive parsing source](https://github.com/Neodymium146/gta-toolkit)
+
+Only inspect game files and assets you are authorized to use.
