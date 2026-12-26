@@ -11,9 +11,10 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - Bounded recursive indexing of nested RPF7 archives (up to five levels).
 - Bounded raw-byte extraction for resource entries; this does not decode YFT/YTD.
 - RSC7 header validation, page-flag size decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
+- Bounds-checked RSC7 virtual pointer resolver for system/graphics segments, little-endian integers and bounded system strings.
 - YFT/YTD container inspection reports version and segment sizes; it does not parse model or texture structures.
 - Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
-- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding and META field scanning.
+- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding, virtual-pointer bounds and META field scanning.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
