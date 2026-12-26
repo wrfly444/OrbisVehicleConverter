@@ -26,7 +26,7 @@ class OrbisTextureDictionaryInspectorTest {
         hashCount: Int = 1
     ): ByteArray {
         val system = ByteArray(1024)
-        val graphics = ByteArray(512)
+        val graphics = ByteArray(4096)
         putU64(system, 0x20, 0x50000040L)
         putU16(system, 0x28, hashCount)
         putU16(system, 0x2A, 1)
@@ -43,13 +43,13 @@ class OrbisTextureDictionaryInspectorTest {
         putU16(system, texture + 0x1A, 32)
         putU64(system, texture + 0x28, 0x50000200L)
         putU64(system, texture + 0x48, dataPointer)
-        putU32(system, texture + 0x50, 64)
+        putU32(system, texture + 0x50, 1280)
         putU64(system, texture + 0x58, 0x50000300L)
         "vehicle_diffuse".toByteArray().copyInto(system, 0x200)
         putU16(system, 0x300, 128)
         putU32(system, 0x302, 0)
         putU16(system, 0x308, 64)
-        putU32(system, 0x30A, 256)
+        putU32(system, 0x30A, 16384)
 
         val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
         deflater.setInput(system + graphics)
@@ -61,7 +61,7 @@ class OrbisTextureDictionaryInspectorTest {
             "RSC7".toByteArray().copyInto(it, 0)
             putU32(it, 4, version.toLong())
             putU32(it, 8, 0x08000001)
-            putU32(it, 12, 0x08000000)
+            putU32(it, 12, 0x01000000)
             compressed.copyInto(it, 16, 0, length)
         }
     }
@@ -76,9 +76,9 @@ class OrbisTextureDictionaryInspectorTest {
         assertEquals(64, texture.width)
         assertEquals(32, texture.height)
         assertEquals(2, texture.mipLevels)
-        assertEquals(64L, texture.storedBytes)
+        assertEquals(1280L, texture.storedBytes)
         assertEquals(listOf(128, 64), texture.rowPitches)
-        assertEquals(listOf(0L, 16L), texture.mipOffsets)
+        assertEquals(listOf(0L, 1024L), texture.mipOffsets)
         assertEquals(0, texture.dataOffset)
         assertTrue(texture.dataValid)
         assertTrue(texture.warnings.isEmpty())
