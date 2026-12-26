@@ -1,0 +1,89 @@
+package com.orbisvehicleconverter
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.zip.Deflater
+
+class YftInspectorTest {
+    private fun putU32(data: ByteArray, offset: Int, value: Int) {
+        repeat(4) { data[offset + it] = (value ushr (8 * it)).toByte() }
+    }
+
+    private fun putU64(data: ByteArray, offset: Int, value: Long) {
+        repeat(8) { data[offset + it] = (value ushr (8 * it)).toByte() }
+    }
+
+    private fun putF32(data: ByteArray, offset: Int, value: Float) =
+        putU32(data, offset, java.lang.Float.floatToRawIntBits(value))
+
+    private fun sampleYft(version: Int = 162): ByteArray {
+        val system = ByteArray(512)
+        putF32(system, 0x20, 1f)
+        putF32(system, 0x24, 2f)
+        putF32(system, 0x28, 3f)
+        putF32(system, 0x2C, 8.5f)
+        putU64(system, 0x30, 0x50000200L)
+        putU64(system, 0x58, 0x50000100L)
+        "test_vehicle".toByteArray().copyInto(system, 0x100)
+        val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+        deflater.setInput(system)
+        deflater.finish()
+        val compressed = ByteArray(1024)
+        val length = deflater.deflate(compressed)
+        deflater.end()
+        return ByteArray(16 + length).also {
+            "RSC7".toByteArray().copyInto(it, 0)
+            putU32(it, 4, version)
+            putU32(it, 8, 0x08000000)
+            putU32(it, 12, 0)
+            compressed.copyInto(it, 16, 0, length)
+        }
+    }
+
+    @Test fun readsLegacyFragmentRootMetadata() {
+        val report = YftInspector.inspect(sampleYft())
+        assertEquals("test_vehicle", report.name)
+        assertEquals(listOf(1f, 2f, 3f), report.boundCenter)
+        assertEquals(8.5f, report.boundRadius)
+        assertTrue(report.hasMainDrawable)
+        assertEquals(0L, report.extraDrawableCount)
+        assertEquals(0, report.physicsChildCount)
+        assertTrue(report.warnings.isEmpty())
+    }
+
+    @Test fun rejectsUnsupportedYftVersion() {
+        try {
+            YftInspector.inspect(sampleYft(171))
+            throw AssertionError("Expected unsupported version rejection")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("supports legacy version"))
+        }
+    }
+
+    @Test fun rejectsNonFiniteBounds() {
+        val bytes = sampleYft()
+        val resource = Rsc7ResourceReader.parse(bytes)
+        // Build a second fixture with a NaN bound radius.
+        val system = resource.system
+        putF32(system, 0x2C, Float.NaN)
+        val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+        deflater.setInput(system)
+        deflater.finish()
+        val compressed = ByteArray(1024)
+        val length = deflater.deflate(compressed)
+        deflater.end()
+        val malformed = ByteArray(16 + length)
+        "RSC7".toByteArray().copyInto(malformed, 0)
+        putU32(malformed, 4, 162)
+        putU32(malformed, 8, 0x08000000)
+        compressed.copyInto(malformed, 16, 0, length)
+        try {
+            YftInspector.inspect(malformed)
+            throw AssertionError("Expected invalid bounds rejection")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("invalid floating-point"))
+        }
+    }
+}
