@@ -158,7 +158,7 @@ class MainActivity : Activity() {
                     buildString {
                         appendLine("ZIP extraction completed")
                         appendLine("Files written: ${extracted.fileCount}")
-                        appendLine("Directories created: ${extracted.directoryCount}")
+                        appendLine("Directory entries processed: ${extracted.directoryCount}")
                         appendLine("Expanded data written: ${extracted.expandedBytes} bytes")
                         appendLine()
                         appendLine("First extracted paths:")
