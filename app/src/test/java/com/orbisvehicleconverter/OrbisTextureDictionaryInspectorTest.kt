@@ -26,7 +26,7 @@ class OrbisTextureDictionaryInspectorTest {
         hashCount: Int = 1
     ): ByteArray {
         val system = ByteArray(1024)
-        val graphics = ByteArray(256)
+        val graphics = ByteArray(512)
         putU64(system, 0x20, 0x50000040L)
         putU16(system, 0x28, hashCount)
         putU16(system, 0x2A, 1)
@@ -49,7 +49,7 @@ class OrbisTextureDictionaryInspectorTest {
         putU16(system, 0x300, 128)
         putU32(system, 0x302, 0)
         putU16(system, 0x308, 64)
-        putU32(system, 0x30A, 16)
+        putU32(system, 0x30A, 256)
 
         val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
         deflater.setInput(system + graphics)
@@ -78,7 +78,7 @@ class OrbisTextureDictionaryInspectorTest {
         assertEquals(2, texture.mipLevels)
         assertEquals(64L, texture.storedBytes)
         assertEquals(listOf(128, 64), texture.rowPitches)
-        assertEquals(listOf(0L, 1L), texture.mipOffsets)
+        assertEquals(listOf(0L, 16L), texture.mipOffsets)
         assertEquals(0, texture.dataOffset)
         assertTrue(texture.dataValid)
         assertTrue(texture.warnings.isEmpty())
