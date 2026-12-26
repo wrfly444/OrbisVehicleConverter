@@ -94,7 +94,7 @@ object AssetInspector {
                                     }
                                 }
                                 geometry.indexBuffer?.let { index ->
-                                    appendLine("      Index data: count=${index.count} (16-bit), required=${index.requiredBytes} bytes, available=${index.availableBytes ?: "?"}, valid=${index.valid}")
+                                    appendLine("      Index data: count=${index.count} (16-bit), required=${index.requiredBytes} bytes, available=${index.availableBytes ?: "?"}, max index=${index.maximumIndex ?: "?"}, out-of-range indices=${index.invalidIndexCount}, valid=${index.valid}")
                                 }
                             }
                         }
