@@ -104,6 +104,19 @@ object Rpf7Parser {
         }
     }
 
+
+    /** Copies the stored bytes of a resource entry without claiming to decode its RSC data. */
+    fun extractRawResource(archiveBytes: ByteArray, entry: Item.Resource): ByteArray {
+        require(entry.stored <= 128L * 1024L * 1024L) { "Resource entry exceeds the 128 MiB extraction safety limit." }
+        val start = entry.offset
+        val length = entry.stored
+        require(start >= 0L && length >= 0L && start <= archiveBytes.size.toLong() &&
+            length <= archiveBytes.size.toLong() - start) {
+            "Resource payload points outside the archive."
+        }
+        return archiveBytes.copyOfRange(start.toInt(), (start + length).toInt())
+    }
+
     private fun readName(data: ByteArray, start: Int, length: Int, offset: Long): String {
         require(offset < length.toLong()) { "Name offset is outside the name table." }
         val from = start + offset.toInt()
