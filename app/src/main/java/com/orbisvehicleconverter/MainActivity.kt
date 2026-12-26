@@ -358,7 +358,9 @@ class MainActivity : Activity() {
                         appendLine("مجموعات المركبات المكتشفة: ${discovery.groups.size}")
                         discovery.groups.take(40).forEach { group ->
                             appendLine()
+                            val assessment = VehiclePackageAssessment.evaluate(group)
                             appendLine("المجموعة: ${group.key}")
+                            appendLine("  التقييم: ${assessment.label}")
                             appendLine("  ملفات الموديل: ${group.models.size}")
                             group.models.take(12).forEach { appendLine("    $it") }
                             appendLine("  ملفات الخامات: ${group.textures.size}")
@@ -367,6 +369,12 @@ class MainActivity : Activity() {
                             group.metadata.take(8).forEach { appendLine("    $it") }
                             appendLine("  ملفات مساعدة: ${group.supporting.size}")
                             group.supporting.take(8).forEach { appendLine("    $it") }
+                            assessment.recommendations.forEach { appendLine("  الخطوة التالية: $it") }
+                        }
+                        if (discovery.nestedArchives.isNotEmpty()) {
+                            appendLine()
+                            appendLine("أرشيفات داخلية لم يتم فكها تلقائياً: ${discovery.nestedArchives.size}")
+                            discovery.nestedArchives.take(20).forEach { appendLine("  $it") }
                         }
                         if (discovery.ungrouped.isNotEmpty()) {
                             appendLine()
@@ -380,7 +388,7 @@ class MainActivity : Activity() {
                         appendLine("توافق إصدار اللعبة 1.56: ${OrbxEngineProfile.V1_4.supportsGameUpdate("1.56")}")
                         appendLine("أنواع الملفات التي يذكر وصف المحرك تحميلها: ${OrbxEngineProfile.V1_4.loadableExtensions.joinToString()}")
                         appendLine("ملاحظة: Orbx يحمّل حزم RPF/DLC RPF وملفات إعدادات محددة؛ هذا لا يعني أن ملفات YFT/YTD الخام صارت متوافقة تلقائياً.")
-                        append("التحويل الفعلي للموديل والخامات وبناء حزمة DLC متوافقة ما زال قيد التطوير.")
+                        append("هذه نتيجة اكتشاف وتقييم فقط؛ التحويل الفعلي للموديل والخامات وبناء حزمة DLC متوافقة ما زال قيد التطوير.")
                     }
                 }
             } catch (e: Exception) {
