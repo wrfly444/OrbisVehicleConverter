@@ -51,9 +51,10 @@ object Rpf7ArchiveWalker {
                         if (nested && depth < maxDepth && !item.encrypted &&
                             item.unpacked <= MAX_TOTAL_NESTED_BYTES - expandedBytes) {
                             try {
-                                expandedBytes += item.unpacked
                                 val payload = Rpf7Parser.extractBinary(bytes, item)
                                 if (payload.size >= 4 && payload.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RPF7") {
+                                    // Only valid nested RPF7 payloads consume the aggregate traversal budget.
+                                    expandedBytes += item.unpacked
                                     visit(payload, path, depth + 1)
                                 }
                             } catch (e: IllegalArgumentException) {
