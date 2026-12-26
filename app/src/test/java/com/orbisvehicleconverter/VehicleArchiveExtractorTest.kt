@@ -63,6 +63,27 @@ class VehicleArchiveExtractorTest {
         }
     }
 
+    @Test fun rollsBackFilesWhenLaterEntryIsUnsafe() {
+        val root = Files.createTempDirectory("orbis-rollback-test").toFile()
+        try {
+            try {
+                VehicleArchiveExtractor.extract(
+                    ByteArrayInputStream(zipOf(
+                        "first.txt" to "temporary".toByteArray(),
+                        "../escape.txt" to byteArrayOf(1)
+                    )),
+                    root
+                )
+                throw AssertionError("Expected traversal path rejection")
+            } catch (expected: IllegalArgumentException) {
+                assertTrue(expected.message!!.contains("Unsafe archive path"))
+            }
+            assertFalse(root.resolve("first.txt").exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun refusesToOverwriteExistingFiles() {
         val root = Files.createTempDirectory("orbis-overwrite-test").toFile()
         root.resolve("same.txt").writeText("original")
