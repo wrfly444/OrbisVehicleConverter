@@ -83,7 +83,10 @@ object AssetInspector {
                         drawable.lods.forEach { lod ->
                             appendLine("  ${lod.level}: ${lod.modelCount} model(s), ${lod.geometryCount} geometry(s), valid=${lod.valid}")
                             lod.geometries.forEachIndexed { index, geometry ->
-                                appendLine("    Geometry #${index + 1}: ${geometry.verticesCount} vertices, ${geometry.indicesCount} indices, vertexBufferValid=${geometry.vertexBufferValid}, indexBufferValid=${geometry.indexBufferValid}")
+                                appendLine("    Geometry #${index + 1}: ${geometry.verticesCount} vertices, ${geometry.indicesCount} indices")
+                                appendLine("      Vertex buffer: ${geometry.vertexBufferSegment ?: "invalid"} offset=${geometry.vertexBufferOffset ?: "?"}, remaining=${geometry.vertexBufferAvailableBytes ?: "?"} bytes")
+                                appendLine("      Index buffer: ${geometry.indexBufferSegment ?: "invalid"} offset=${geometry.indexBufferOffset ?: "?"}, remaining=${geometry.indexBufferAvailableBytes ?: "?"} bytes")
+                                appendLine("      Valid pointers: vertex=${geometry.vertexBufferValid}, index=${geometry.indexBufferValid}")
                             }
                         }
                         drawable.warnings.forEach { appendLine("Drawable warning: $it") }
