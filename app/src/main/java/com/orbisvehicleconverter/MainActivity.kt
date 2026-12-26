@@ -54,7 +54,7 @@ class MainActivity : Activity() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(22), dp(18), dp(28))
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
@@ -224,6 +224,10 @@ class MainActivity : Activity() {
 
         val root = FrameLayout(this).apply {
             setBackgroundColor(bg)
+            addView(PixelBackdrop(this), FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
             addView(content, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -336,6 +340,43 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Offline pixel-art garage backdrop. */
+    private inner class PixelBackdrop(context: android.content.Context) : View(context) {
+        private val gridPaint = Paint().apply { color = Color.rgb(18, 48, 30); strokeWidth = dp(1).toFloat() }
+        private val artPaint = Paint().apply { style = Paint.Style.FILL }
+        private val car = arrayOf(
+            "......GGGG..........",
+            "....GGGGGGGG........",
+            "...GGGGGGGGGGG......",
+            "..BBBBBBBBBBBBBBB...",
+            ".BBBBBBBBBBBBBBBBBB.",
+            "BBBBBBBBBBBBBBBBBBBB",
+            "BBBBB..BBBB..BBBBBBB",
+            ".WWWW..WWWW..WWWW...."
+        )
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val step = dp(24).toFloat()
+            var x = 0f
+            while (x < width) { canvas.drawLine(x, 0f, x, height.toFloat(), gridPaint); x += step }
+            var y = 0f
+            while (y < height) { canvas.drawLine(0f, y, width.toFloat(), y, gridPaint); y += step }
+            val unit = dp(5).toFloat()
+            val left = width - dp(132).toFloat()
+            val top = height * 0.76f
+            car.forEachIndexed { row, line ->
+                line.forEachIndexed { col, pixel ->
+                    artPaint.color = when (pixel) {
+                        'B' -> Color.rgb(23, 91, 48)
+                        'G' -> Color.rgb(51, 178, 91)
+                        'W' -> Color.rgb(5, 15, 9)
+                        else -> Color.TRANSPARENT
+                    }
+                    if (pixel != '.') canvas.drawRect(left + col * unit, top + row * unit, left + (col + 1) * unit, top + (row + 1) * unit, artPaint)
+                }
+            }
+        }
+    }
     private fun pixelMark(): View = object : View(this) {
         private val pixelPaint = Paint().apply { style = Paint.Style.FILL }
         private val pixels = arrayOf(
@@ -378,7 +419,12 @@ class MainActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = shape(panel, green, 2)
+        background = GradientDrawable().apply {
+            setColor(panel)
+            setCornerRadius(0f)
+            setStroke(dp(1), Color.rgb(35, 91, 55))
+        }
+        elevation = dp(3).toFloat()
     }
 
     private fun pixelButton(label: String, primary: Boolean): Button = Button(this).apply {
@@ -388,15 +434,16 @@ class MainActivity : Activity() {
         isAllCaps = false
         setTextColor(if (primary) bg else pale)
         background = shape(if (primary) green else Color.rgb(22, 54, 34), if (primary) pale else green, 2)
-        minHeight = dp(54)
+        minHeight = dp(56)
         stateListAnimator = null
+        letterSpacing = 0.025f
         setPadding(dp(12), dp(8), dp(12), dp(8))
     }
 
     private fun shape(color: Int, stroke: Int, width: Int): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
-            cornerRadius = dp(10).toFloat()
+            cornerRadius = 0f
             setStroke(dp(width), stroke)
         }
 
