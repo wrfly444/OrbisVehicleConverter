@@ -64,4 +64,21 @@ class Rpf7ParserTest {
         assertArrayEquals(original, Rpf7Parser.extractBinary(archive, entry))
     }
 
+
+    @Test fun extractsRawResourceWithinBounds() {
+        val archive = byteArrayOf(0, 1, 2, 3, 4)
+        val entry = Rpf7Parser.Item.Resource("model.yft", 3L, 1L, 0L, 0L)
+        assertArrayEquals(byteArrayOf(1, 2, 3), Rpf7Parser.extractRawResource(archive, entry))
+    }
+
+    @Test fun rejectsResourcePayloadOutsideArchive() {
+        val entry = Rpf7Parser.Item.Resource("model.yft", 10L, 4L, 0L, 0L)
+        try {
+            Rpf7Parser.extractRawResource(byteArrayOf(1, 2, 3, 4), entry)
+            throw AssertionError("Expected bounds rejection")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("outside"))
+        }
+    }
+
 }
