@@ -120,6 +120,8 @@ class YftInspectorTest {
         assertEquals(48L, high.geometries[0].vertexBuffer?.requiredBytes)
         assertEquals(6L, high.geometries[0].indexBuffer?.count)
         assertEquals(12L, high.geometries[0].indexBuffer?.requiredBytes)
+        assertEquals(0, high.geometries[0].indexBuffer?.maximumIndex)
+        assertEquals(0L, high.geometries[0].indexBuffer?.invalidIndexCount)
         assertTrue(high.geometries[0].vertexBuffer?.declaration?.valid == true)
         assertEquals(12, high.geometries[0].vertexBuffer?.declaration?.computedStride)
         assertEquals("SYSTEM", high.geometries[0].vertexBufferSegment)
@@ -130,6 +132,19 @@ class YftInspectorTest {
         assertEquals(4096 - 0x580, high.geometries[0].indexBufferAvailableBytes)
         assertTrue(high.valid)
         assertTrue(report.drawable.warnings.isEmpty())
+    }
+
+
+    @Test fun rejectsIndexValuesOutsideTheVertexRange() {
+        val resource = Rsc7ResourceReader.parse(sampleYft())
+        // The first geometry has four vertices; index value 4 is out of range.
+        putU16(resource.system, 0x840, 4)
+        val report = YftInspector.inspect(packResource(resource.system))
+        val geometry = report.drawable!!.lods.single().geometries[0]
+        assertFalse(geometry.valid)
+        assertEquals(4, geometry.indexBuffer?.maximumIndex)
+        assertEquals(1L, geometry.indexBuffer?.invalidIndexCount)
+        assertTrue(report.warnings.any { it.contains("out-of-range vertex indices") })
     }
 
     @Test fun warnsWhenGeometryBufferPointerIsOutOfBounds() {
