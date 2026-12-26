@@ -39,6 +39,15 @@ class YftInspectorTest {
         putU16(system, 0x370, 2)
         putU64(system, 0x380, 0x50000400L)
         putU64(system, 0x388, 0x50000420L)
+        // Synthetic Geometry headers and one-byte-valid buffer targets.
+        putU64(system, 0x400 + 0x18, 0x50000500L)
+        putU64(system, 0x400 + 0x38, 0x50000510L)
+        putU32(system, 0x400 + 0x58, 6)
+        putU16(system, 0x400 + 0x60, 4)
+        putU64(system, 0x420 + 0x18, 0x50000520L)
+        putU64(system, 0x420 + 0x38, 0x50000530L)
+        putU32(system, 0x420 + 0x58, 12)
+        putU16(system, 0x420 + 0x60, 8)
         if (withExtra) {
             putU64(system, 0x38, 0x50000120L)
             putU32(system, 0x48, 1)
@@ -84,8 +93,22 @@ class YftInspectorTest {
         assertEquals("High", high.level)
         assertEquals(1, high.modelCount)
         assertEquals(2, high.geometryCount)
+        assertEquals(2, high.geometries.size)
+        assertEquals(6L, high.geometries[0].indicesCount)
+        assertEquals(4, high.geometries[0].verticesCount)
+        assertTrue(high.geometries.all { it.vertexBufferValid && it.indexBufferValid && it.valid })
         assertTrue(high.valid)
         assertTrue(report.drawable.warnings.isEmpty())
+    }
+
+    @Test fun warnsWhenGeometryBufferPointerIsOutOfBounds() {
+        val resource = Rsc7ResourceReader.parse(sampleYft())
+        putU64(resource.system, 0x400 + 0x18, 0x5000FFFFL)
+        val report = YftInspector.inspect(packResource(resource.system))
+        val high = report.drawable!!.lods.single()
+        assertFalse(high.valid)
+        assertFalse(high.geometries[0].vertexBufferValid)
+        assertTrue(report.warnings.any { it.contains("missing or invalid buffer pointer") })
     }
 
     @Test fun validatesAndReportsExtraDrawablePointers() {
