@@ -18,13 +18,18 @@ class YftInspectorTest {
     private fun putF32(data: ByteArray, offset: Int, value: Float) =
         putU32(data, offset, java.lang.Float.floatToRawIntBits(value))
 
-    private fun sampleYft(version: Int = 162): ByteArray {
+    private fun sampleYft(version: Int = 162, withExtra: Boolean = false): ByteArray {
         val system = ByteArray(512)
         putF32(system, 0x20, 1f)
         putF32(system, 0x24, 2f)
         putF32(system, 0x28, 3f)
         putF32(system, 0x2C, 8.5f)
-        putU64(system, 0x30, 0x50000200L)
+        putU64(system, 0x30, 0x50000180L)
+        if (withExtra) {
+            putU64(system, 0x38, 0x50000120L)
+            putU32(system, 0x48, 1)
+            putU64(system, 0x120, 0x50000190L)
+        }
         putU64(system, 0x58, 0x50000100L)
         "test_vehicle".toByteArray().copyInto(system, 0x100)
         val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
@@ -51,6 +56,44 @@ class YftInspectorTest {
         assertEquals(0L, report.extraDrawableCount)
         assertEquals(0, report.physicsChildCount)
         assertTrue(report.warnings.isEmpty())
+        assertEquals("SYSTEM", report.mainDrawable?.segment)
+        assertEquals(0x180, report.mainDrawable?.offset)
+        assertTrue(report.mainDrawable?.valid == true)
+        assertTrue(report.extraDrawables.isEmpty())
+    }
+
+
+    @Test fun validatesAndReportsExtraDrawablePointers() {
+        val report = YftInspector.inspect(sampleYft(withExtra = true))
+        assertEquals(1, report.extraDrawables.size)
+        assertEquals(0x190, report.extraDrawables[0].offset)
+        assertTrue(report.extraDrawables[0].valid)
+        assertTrue(report.warnings.isEmpty())
+    }
+
+    @Test fun warnsWhenMainDrawablePointerIsOutOfBounds() {
+        val bytes = sampleYft()
+        val resource = Rsc7ResourceReader.parse(bytes)
+        putU64(resource.system, 0x30, 0x5000FFFFL)
+        val malformed = packResource(resource.system)
+        val report = YftInspector.inspect(malformed)
+        assertFalse(report.mainDrawable!!.valid)
+        assertTrue(report.warnings.any { it.contains("Main drawable pointer") })
+    }
+
+    private fun packResource(system: ByteArray): ByteArray {
+        val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+        deflater.setInput(system)
+        deflater.finish()
+        val compressed = ByteArray(1024)
+        val length = deflater.deflate(compressed)
+        deflater.end()
+        return ByteArray(16 + length).also {
+            "RSC7".toByteArray().copyInto(it, 0)
+            putU32(it, 4, 162)
+            putU32(it, 8, 0x08000000)
+            compressed.copyInto(it, 16, 0, length)
+        }
     }
 
     @Test fun rejectsUnsupportedYftVersion() {
