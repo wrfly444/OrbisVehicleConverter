@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private val scanExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var selectedArchiveUri: Uri? = null
     private var soundEnabled = true
+    private lateinit var contentScroll: ScrollView
     private var welcomeTone: ToneGenerator? = null
     private val uiHandler = Handler(Looper.getMainLooper())
 
@@ -165,6 +166,45 @@ class MainActivity : Activity() {
         statusCard.addView(report)
         page.addView(statusCard, matchWidth())
 
+        val quickAccess = card().apply {
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
+        quickAccess.addView(TextView(this).apply {
+            text = "لوحة الوصول السريع"
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(pale)
+            setPadding(0, 0, 0, dp(10))
+        })
+        val importShortcut = pixelButton("＋  استيراد مركبة", true).apply {
+            setOnClickListener { openPicker() }
+        }
+        val reportShortcut = pixelButton("▤  عرض حالة الفحص", false).apply {
+            setOnClickListener { contentScroll.smoothScrollTo(0, statusCard.top) }
+        }
+        val soundShortcut = pixelButton(
+            if (soundEnabled) "♫  صوت الترحيب: يعمل" else "♪  صوت الترحيب: مكتوم",
+            false
+        ).apply {
+            setOnClickListener {
+                soundEnabled = !soundEnabled
+                getSharedPreferences("wrfly_settings", MODE_PRIVATE)
+                    .edit().putBoolean("welcome_sound", soundEnabled).apply()
+                text = if (soundEnabled) "♫  صوت الترحيب: يعمل" else "♪  صوت الترحيب: مكتوم"
+                if (soundEnabled) playWelcomeSound()
+            }
+        }
+        quickAccess.addView(importShortcut, matchWidth())
+        quickAccess.addView(reportShortcut, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(8) })
+        quickAccess.addView(soundShortcut, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(8) })
+        page.addView(quickAccess, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(18) })
+
         val footer = TextView(this).apply {
             text = "WRFLY  •  BUILD 0.2  •  GREEN PIXEL EDITION"
             textSize = 10f
@@ -180,6 +220,8 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(page)
         }
+        contentScroll = content
+
         val root = FrameLayout(this).apply {
             setBackgroundColor(bg)
             addView(content, FrameLayout.LayoutParams(
@@ -354,7 +396,7 @@ class MainActivity : Activity() {
     private fun shape(color: Int, stroke: Int, width: Int): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
-            cornerRadius = dp(3).toFloat()
+            cornerRadius = dp(10).toFloat()
             setStroke(dp(width), stroke)
         }
 
