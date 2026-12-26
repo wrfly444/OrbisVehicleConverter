@@ -1,6 +1,6 @@
-# OrbisVehicleConverter
+# أداة ورفلي — Orbx Vehicle Pack Builder
 
-An Android/Kotlin prototype for inspecting GTA V vehicle packages and selected game asset formats.
+An Android/Kotlin prototype for inspecting GTA V vehicle packages and preparing assets for the Orbx Engine PS4 loader.
 
 ## Current capabilities
 
@@ -20,26 +20,21 @@ An Android/Kotlin prototype for inspecting GTA V vehicle packages and selected g
 - Synthetic unit tests for ZIP inventory/extraction, traversal protection, overwrite refusal, RPF/RSC parsing, YTD metadata/pointer bounds, META scanning and selected YFT structures.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
+## Orbx Engine v1.4 target
+
+The target is **Orbx Engine v1.4**, not an Orbis/PS4 file-format converter. The public v1.4 description lists GTA V updates 1.00, 1.32, 1.38, 1.46–1.53, 1.55 and 1.56, and loader support for main RPF, RPF, DLC RPF, XML, OMT, META, DAT, GXT2 and GFX files. It also mentions `dlclist.xml` support. This describes the loader's accepted package/file categories; it does **not** prove that arbitrary PC `.yft`/`.ytd` assets can be copied unchanged into a PS4 DLC. The converter must still transform and validate model, texture, metadata and package contents.
+
 ## Important limitations
 
-**This project is not yet a PC-to-PS4 vehicle converter.** ZIP intake and extraction are implemented, and some asset metadata can be inspected, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
+**This project is not yet a PC-to-Orbx vehicle converter.** ZIP intake and extraction are implemented, and some asset metadata can be inspected, but the app does not convert PC models/textures/materials into PS4-compatible resources, build a working vehicle DLC, or install anything on a console.
 
 RAR and 7Z archives are not supported yet. Selected non-ZIP files are currently read into memory with a 32 MiB limit. The RPF7 reader supports only unencrypted/open archive tables and does not decrypt encrypted game archives or payloads. RSC7/YFT support is partial and read-only; it does not decode complete geometry, shaders, skeletons or physics. YTD support reports legacy dictionary metadata and selected pointer bounds only. The standalone BC1 decoder accepts linear block data, but Orbis PS4 payloads are tiled and are not yet untiled or exported by the app. None of these parsers has yet been validated against a representative set of real vehicle mods and known-good PS4 assets.
 
 Synthetic fixtures verify parser behavior against constructed examples only. They do not prove compatibility with arbitrary real-world vehicle mods or a real PS4 game installation. ZIP extraction intentionally refuses entries above the safety limits.
 
-## Third-party converter evaluation
+## Previous unrelated converter research
 
-A more complete upstream vehicle-conversion toolchain has been evaluated:
-[GTAV Menu](https://github.com/RaringM/ps5-gtav-menu). Its MIT license is preserved in
-`THIRD_PARTY_GTAV_MENU_LICENSE.txt`, and the integration/compatibility assessment is in
-[`docs/THIRD_PARTY_CONVERTER.md`](docs/THIRD_PARTY_CONVERTER.md).
-
-It is not embedded as a working Android converter: upstream currently documents a PS4 target of
-CUSA00411 / 01.57, while this app is intended for CUSA00419 / 01.56. Its converter also depends on
-Python 3.11+, NumPy, PowerShell/CodeWalker components and matching retail templates. Until those
-dependencies and the requested target are independently validated, the app must not claim that
-upstream output is compatible with CUSA00419 / 01.56.
+Earlier research into a separate PS4 converter was based on a mistaken interpretation of the target and is not part of the Orbx integration. Do not use that converter as evidence of Orbx compatibility.
 
 ## Build
 
@@ -53,13 +48,12 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 ## Roadmap
 
 1. Add broader archive-format support for RAR/7Z after selecting and validating suitable Android libraries.
-2. Validate parsers against legally obtained real-world sample assets.
-3. Extend read-only parsing for additional resource versions and formats.
-4. Decode model geometry, vertex attributes, materials and skeleton data.
-5. Implement and validate PS4 Orbis texture untile layouts, then connect the linear BC1 decoder for supported formats and export previews.
-6. Research and implement PS4-specific resource conversion only where the formats are understood.
-7. Build a vehicle DLC layout and validate it against known-good PS4 examples.
-8. Add export validation and round-trip tests before claiming a generated DLC is usable.
+2. Validate PC vehicle parsers against real Legacy vehicle mods.
+3. Decode model geometry, vertex attributes, materials, skeletons and physics.
+4. Decode and convert texture payloads into the exact formats expected by the target game build.
+5. Build an Orbx-compatible DLC RPF layout and required metadata files.
+6. Generate or update the Orbx-supported DLC list/configuration entry where required.
+7. Validate every generated archive and asset against known-good PS4/Orbx samples before claiming in-game compatibility.
 
 ## Format references
 
