@@ -7,7 +7,7 @@ object AssetInspector {
         return when {
             ext == "meta" || ext == "xml" -> inspectMeta(bytes)
             bytes.size >= 4 && bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RPF7" -> inspectRpf(bytes)
-            ext == "yft" || ext == "ytd" -> "Detected .$ext file. Resource decoding is not implemented yet; file data was not modified."
+            ext == "yft" || ext == "ytd" -> inspectRsc7(bytes, ext)
             else -> inspectHeader(bytes, minOf(16, bytes.size))
         }
     }
@@ -34,6 +34,22 @@ object AssetInspector {
             appendLine()
             append("Resource entries are indexed as raw data only; YFT/YTD decoding and console conversion are not implemented.")
         }
+    }
+
+    private fun inspectRsc7(bytes: ByteArray, ext: String): String = try {
+        val resource = Rsc7ResourceReader.parse(bytes)
+        buildString {
+            appendLine("RSC7 resource container parsed.")
+            appendLine("Extension: .$ext")
+            appendLine("Version: ${resource.header.version}")
+            appendLine("System segment: ${resource.system.size} bytes")
+            appendLine("Graphics segment: ${resource.graphics.size} bytes")
+            appendLine("System flags: 0x${resource.header.systemFlags.toString(16)}")
+            appendLine("Graphics flags: 0x${resource.header.graphicsFlags.toString(16)}")
+            append("Container decompression only; YFT/YTD structures and PS4 conversion are not implemented.")
+        }
+    } catch (e: IllegalArgumentException) {
+        "RSC7 inspection failed: ${e.message}"
     }
 
     private fun inspectMeta(bytes: ByteArray): String {
