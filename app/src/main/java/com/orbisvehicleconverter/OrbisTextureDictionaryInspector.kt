@@ -146,6 +146,9 @@ object OrbisTextureDictionaryInspector {
         if (!valid) warnings.add("Texture payload is null, oversized, or outside the graphics segment.")
         if (storedBytes == 0L || storedBytes > MAX_TEXTURE_BYTES) warnings.add("Stored texture byte count is invalid.")
         if (offsets.any { it >= storedBytes }) warnings.add("At least one mip offset is outside the stored texture payload.")
+        if (offsets.zipWithNext().any { (current, next) -> next <= current }) {
+            warnings.add("Mip offsets are not strictly increasing; mip records may overlap or be out of order.")
+        }
         if (pitches.size == levels && offsets.size == levels && width > 0 && height > 0) {
             val bytesPerBlock = when (dxgi) {
                 71, 80 -> 8
@@ -168,7 +171,7 @@ object OrbisTextureDictionaryInspector {
                     val mipOffset = offsets[mip]
                     if (pitch < minimumPitch) {
                         warnings.add("Mip #${mip + 1} row pitch ($pitch) is below the minimum linear footprint ($minimumPitch).")
-                    } else if (mipOffset + pitch * blockRows > storedBytes) {
+                    } else if (mipOffset > storedBytes || pitch * blockRows > storedBytes - mipOffset) {
                         warnings.add("Mip #${mip + 1} row-pitch range exceeds the stored texture payload.")
                     }
                     mipWidth = (mipWidth / 2).coerceAtLeast(1)
