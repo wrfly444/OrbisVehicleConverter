@@ -68,7 +68,8 @@ object YtdInspector {
         }
         if (hashCount > 0) {
             val bytesNeeded = hashCount * 4
-            if (pointers.resolve(hashPointer, bytesNeeded) == null) {
+            val hashArray = pointers.resolve(hashPointer, bytesNeeded)
+            if (hashArray == null || hashArray.segment != Rsc7PointerReader.Segment.SYSTEM) {
                 warnings.add("Name-hash pointer array is outside the system segment.")
             }
         }
