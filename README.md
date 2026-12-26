@@ -31,10 +31,11 @@ A Gradle wrapper is not included yet. Open the project in Android Studio with An
 
 ## Roadmap
 1. Validate the current parser against legal, unencrypted sample archives.
-2. Add nested archive traversal and validate extraction against more real-world fixtures.
-3. Implement and validate read-only YFT/YTD structure parsing using legal fixtures.
-4. Determine what PS4-specific resource conversion is technically possible and validate it against known-good PS4 samples.
-5. Only then add conversion output and round-trip tests.
+2. Add streaming/random-access input so archives larger than the current 32 MiB Android picker limit can be inspected safely.
+3. Validate RPF7 and RSC7 parsing against legally obtained real-world fixtures, including malformed and boundary cases.
+4. Implement read-only YFT/YTD structure parsing and META schema validation using known-good fixtures.
+5. Determine what PS4-specific resource conversion is technically possible and validate it against known-good PS4 samples.
+6. Only then add conversion output, export packaging and round-trip tests.
 
 ## Format references
 - [RPF7 archive format notes](https://blancodagoat.dev/gtav-rage-formats/rpf-archives/)
