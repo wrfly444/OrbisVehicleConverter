@@ -16,7 +16,7 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and vehicle asset
 - **Read-only legacy YFT v162 FragType inspection**: fragment name when available, bounding center/radius, main drawable pointer validation, bounds-checked extra-drawable pointer-array inspection, and a cautiously resolved physics child count.
 - **Preliminary YFT Drawable structure inspection**: walks High/Medium/Low/VeryLow LOD pointer lists, validates model pointer arrays and geometry pointer arrays, and reports model/geometry counts without decoding vertex/index buffers.
 - Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
-- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding, virtual-pointer bounds, META scanning, legacy YFT root metadata, drawable-pointer validation, and synthetic LOD/model/geometry list fixtures.
+- Unit tests for synthetic RPF7 parsing, malformed headers, encrypted-table rejection, raw DEFLATE extraction, resource bounds, RSC7 header/segment decoding, virtual-pointer bounds, META scanning, legacy YFT root metadata, drawable-pointer validation, synthetic LOD/model/geometry list fixtures, and resolved geometry-buffer location/bounds reporting.
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
