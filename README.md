@@ -1,32 +1,38 @@
 # OrbisVehicleConverter
 
-An Android/Kotlin research tool for inspecting GTA V vehicle-mod archives and metadata, with a staged workflow toward PS4-oriented asset analysis.
+An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicle META text fields.
 
-> **Current status:** early scaffold. This project does not yet convert PC vehicle assets into PS4-ready assets. RPF7 reading and metadata inspection are being implemented incrementally; YFT/YTD parsing and platform-specific conversion require format research and validation against real files.
+## Current capabilities
+- Android document picker for selecting local files.
+- RPF7 signature and header validation.
+- Structural listing of unencrypted RPF7 TOC entries (directories, binary entries and resource entries).
+- Name-table decoding and basic directory-range checks.
+- Read-only scanning of common vehicle META fields such as modelName, txdName, handlingId and gameName.
+- Unit tests for a synthetic RPF7 archive, malformed headers, encrypted-table rejection and META field scanning.
+- GitHub Actions workflow for unit tests and a debug APK build.
 
-## Goals
-- Inspect RPF7 archive headers and directory metadata.
-- Identify common GTA V vehicle asset files (YFT, YTD, META).
-- Parse selected vehicle metadata safely and report unsupported structures.
-- Provide an Android interface for selecting and inspecting local files.
-- Add repeatable unit tests and CI builds.
+## Important limitations
+This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads, extract compressed binary files, decode RSC7/YFT/YTD resources, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
+
+The Android prototype currently limits selected files to 32 MiB in memory. Large archives need a streaming/random-access implementation before they can be handled safely.
 
 ## Build
-Open this project in Android Studio with a compatible Android SDK, or run:
+The GitHub Actions workflow uses JDK 17 and Gradle 8.9:
+- `gradle test`
+- `gradle assembleDebug`
 
-```bash
-./gradlew test
-./gradlew assembleDebug
-```
-
-The Gradle wrapper will be added when a verified wrapper distribution is available.
-
-## Scope and limitations
-This tool is an asset-inspection foundation, not a game patcher. It will not modify a console, bypass platform protections, or claim compatibility without tests on documented sample files. Never use copyrighted game assets in test fixtures unless you have permission; tests should use synthetic fixtures.
+A Gradle wrapper is not included yet. Open the project in Android Studio with Android SDK 35 installed, or use the CI workflow.
 
 ## Roadmap
-1. Project skeleton and metadata parser.
-2. RPF7 header/directory inspection with malformed-input tests.
-3. Android document picker and inspection screens.
-4. YFT/YTD structure research and explicit support matrix.
-5. Validate each conversion step against known-good PS4 samples before calling it a converter.
+1. Validate the current parser against legal, unencrypted sample archives.
+2. Add robust binary-file extraction (including raw DEFLATE) and nested archive traversal.
+3. Research RSC7 resource headers and YFT/YTD structure with a documented support matrix.
+4. Determine what PS4-specific resource conversion is technically possible and validate it against known-good PS4 samples.
+5. Only then add conversion output and round-trip tests.
+
+## Format references
+- [RPF7 archive format notes](https://blancodagoat.dev/gtav-rage-formats/rpf-archives/)
+- [RPF7 parser implementation notes](https://github.com/Bobrokus/rpf7-docs)
+- [RPF7 archive parsing source](https://github.com/Neodymium146/gta-toolkit)
+
+Use synthetic fixtures for tests. Only inspect game files you are authorized to use.
