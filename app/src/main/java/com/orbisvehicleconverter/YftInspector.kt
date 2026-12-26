@@ -14,6 +14,18 @@ object YftInspector {
         val valid: Boolean
     )
 
+    data class LodInfo(
+        val level: String,
+        val modelCount: Int,
+        val geometryCount: Int,
+        val valid: Boolean
+    )
+
+    data class DrawableReport(
+        val lods: List<LodInfo>,
+        val warnings: List<String>
+    )
+
     data class Report(
         val version: Long,
         val name: String?,
@@ -24,6 +36,7 @@ object YftInspector {
         val physicsChildCount: Int?,
         val mainDrawable: PointerInfo?,
         val extraDrawables: List<PointerInfo>,
+        val drawable: DrawableReport?,
         val warnings: List<String>
     )
 
@@ -64,6 +77,9 @@ object YftInspector {
         }
 
         val extras = readExtraDrawables(pointers, extraPointer, extraCount, warnings)
+        val drawable = if (mainInfo?.valid == true) {
+            inspectDrawable(pointers, mainAddress, warnings)
+        } else null
 
         val namePointer = u64(root.bytes, 0x58)
         val name = if (namePointer == 0L) null else pointers.readCString(namePointer, 128)
@@ -83,6 +99,7 @@ object YftInspector {
             childCount,
             mainInfo,
             extras,
+            drawable,
             warnings
         )
     }
@@ -146,6 +163,92 @@ object YftInspector {
         return count
     }
 
+
+    /**
+     * Inspects only the fixed Drawable -> LOD -> Model -> Geometry pointer
+     * lists. Geometry buffers, vertex declarations and shader data are not decoded.
+     */
+    private fun inspectDrawable(
+        pointers: Rsc7PointerReader,
+        drawableAddress: Long,
+        fragmentWarnings: MutableList<String>
+    ): DrawableReport {
+        val warnings = mutableListOf<String>()
+        val drawable = pointers.resolve(drawableAddress, FRAG_DRAWABLE_MIN_SIZE)
+        if (drawable == null) {
+            warnings.add("Main FragDrawable header is outside the declared RSC7 segments.")
+            fragmentWarnings.addAll(warnings)
+            return DrawableReport(emptyList(), warnings)
+        }
+
+        val lodOffsets = listOf(
+            "High" to 0x50,
+            "Medium" to 0x58,
+            "Low" to 0x60,
+            "VeryLow" to 0x68
+        )
+        val lods = mutableListOf<LodInfo>()
+        for ((level, offset) in lodOffsets) {
+            val listAddress = u64(drawable.bytes, offset)
+            if (listAddress == 0L) continue
+            val list = pointers.resolve(listAddress, LOD_LIST_HEADER_SIZE)
+            if (list == null) {
+                warnings.add("$level LOD list header is outside the declared RSC7 segments.")
+                lods.add(LodInfo(level, 0, 0, false))
+                continue
+            }
+            val modelsAddress = u64(list.bytes, 0)
+            val modelCount = u16(list.bytes, 0x08)
+            if (modelCount > MAX_MODELS_PER_LOD) {
+                warnings.add("$level LOD model count exceeds the safety limit.")
+                lods.add(LodInfo(level, 0, 0, false))
+                continue
+            }
+            if (modelCount == 0) {
+                lods.add(LodInfo(level, 0, 0, true))
+                continue
+            }
+            val models = pointers.resolve(modelsAddress, modelCount * POINTER_SIZE)
+            if (models == null) {
+                warnings.add("$level LOD model pointer array is outside the declared RSC7 segments.")
+                lods.add(LodInfo(level, modelCount, 0, false))
+                continue
+            }
+
+            var geometryTotal = 0
+            var valid = true
+            repeat(modelCount) { index ->
+                val modelAddress = u64(models.bytes, index * POINTER_SIZE)
+                val model = pointers.resolve(modelAddress, MODEL_MIN_SIZE)
+                if (model == null) {
+                    warnings.add("$level model #${index + 1} header is outside the declared RSC7 segments.")
+                    valid = false
+                } else {
+                    val geometryAddress = u64(model.bytes, MODEL_GEOMETRIES_POINTER_OFFSET)
+                    val geometryCount = u16(model.bytes, MODEL_GEOMETRY_COUNT_OFFSET)
+                    if (geometryCount > MAX_GEOMETRIES_PER_MODEL) {
+                        warnings.add("$level model #${index + 1} geometry count exceeds the safety limit.")
+                        valid = false
+                    } else if (geometryCount > 0) {
+                        if (pointers.resolve(geometryAddress, geometryCount * POINTER_SIZE) == null) {
+                            warnings.add("$level model #${index + 1} geometry pointer array is outside the declared RSC7 segments.")
+                            valid = false
+                        } else {
+                            geometryTotal += geometryCount
+                        }
+                    }
+                }
+            }
+            lods.add(LodInfo(level, modelCount, geometryTotal, valid))
+        }
+        fragmentWarnings.addAll(warnings)
+        return DrawableReport(lods, warnings)
+    }
+
+    private fun u16(data: ByteArray, offset: Int): Int =
+        (data[offset].toInt() and 0xFF) or
+            ((data[offset + 1].toInt() and 0xFF) shl 8)
+
     private fun f32(data: ByteArray, offset: Int): Float =
         java.lang.Float.intBitsToFloat(u32(data, offset).toInt())
 
@@ -165,4 +268,11 @@ object YftInspector {
     private const val PHYSICS_LOD_SIZE = 0x130
     private const val MAX_EXTRA_DRAWABLES = 4096L
     private const val POINTER_SIZE = 8
+    private const val FRAG_DRAWABLE_MIN_SIZE = 0x150
+    private const val LOD_LIST_HEADER_SIZE = 0x0A
+    private const val MODEL_MIN_SIZE = 0x12
+    private const val MODEL_GEOMETRIES_POINTER_OFFSET = 0x08
+    private const val MODEL_GEOMETRY_COUNT_OFFSET = 0x10
+    private const val MAX_MODELS_PER_LOD = 1024
+    private const val MAX_GEOMETRIES_PER_MODEL = 4096
 }
