@@ -8,7 +8,7 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - Structural listing of unencrypted RPF7 TOC entries (directories, binary entries and resource entries).
 - Name-table decoding and basic directory-range checks.
 - Safe extraction of unencrypted binary entries, including raw DEFLATE payloads, capped at 128 MiB.
-- Bounded recursive indexing of nested RPF7 archives (up to five levels).
+- Bounded recursive indexing of nested RPF7 archives (up to five levels, 128 MiB aggregate extraction budget and 20,000 indexed-node cap).
 - Bounded raw-byte extraction for resource entries; this does not decode YFT/YTD.
 - RSC7 header validation, page-flag size decoding, and bounded raw-DEFLATE decompression into system and graphics segments.
 - Bounds-checked RSC7 virtual pointer resolver for system/graphics segments, little-endian integers and bounded system strings.
@@ -18,7 +18,7 @@ An Android/Kotlin prototype for inspecting GTA V RPF7 archives and common vehicl
 - GitHub Actions workflow for unit tests and a debug APK build.
 
 ## Important limitations
-This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads or interpret YFT/YTD model and texture structures. Resource entries can only be copied as raw bytes, rebuild console-specific resource layouts, or install anything on a console. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
+This is **not yet a PC-to-PS4 vehicle converter**. The current RPF7 reader only handles unencrypted/open archive tables. It detects AES/NG-encrypted tables and stops rather than pretending to parse them. It does not decrypt file payloads, interpret YFT/YTD model and texture structures, rebuild console-specific resource layouts, or install anything on a console. Resource entries can only be copied as raw bytes. The META scanner is a lightweight text scan, not a complete Rockstar schema validator.
 
 The Android prototype currently limits selected files to 32 MiB in memory. Large archives need a streaming/random-access implementation before they can be handled safely.
 
