@@ -81,7 +81,10 @@ object AssetInspector {
                     fragment.drawable?.let { drawable ->
                         appendLine("Drawable LOD inspection (pointer lists only)")
                         drawable.lods.forEach { lod ->
-                            appendLine("  ${lod.level}: ${lod.modelCount} model(s), ${lod.geometryCount} geometry pointer(s), valid=${lod.valid}")
+                            appendLine("  ${lod.level}: ${lod.modelCount} model(s), ${lod.geometryCount} geometry(s), valid=${lod.valid}")
+                            lod.geometries.forEachIndexed { index, geometry ->
+                                appendLine("    Geometry #${index + 1}: ${geometry.verticesCount} vertices, ${geometry.indicesCount} indices, vertexBufferValid=${geometry.vertexBufferValid}, indexBufferValid=${geometry.indexBufferValid}")
+                            }
                         }
                         drawable.warnings.forEach { appendLine("Drawable warning: $it") }
                     }
